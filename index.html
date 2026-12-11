@@ -5,17 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="theme-color" content="#140c0a" />
-<title>白六的聖誕客廳 — 3D 手指運鏡互動場景</title>
+<title>白六的聖誕客廳 — 3D 寫實互動場景</title>
 <style>
   :root {
-    --glass: rgba(24, 15, 13, 0.72);
-    --glass-strong: rgba(24, 15, 13, 0.88);
+    --glass: rgba(22, 14, 12, 0.74);
+    --glass-strong: rgba(22, 14, 12, 0.88);
     --border: rgba(255, 224, 178, 0.22);
     --text: #fff7ed;
     --muted: #d6bfa9;
     --gold: #fbbf24;
-    --crimson: #ef4444;
-    --pine: #22c55e;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -23,7 +21,7 @@
     width: 100%; height: 100%; height: 100dvh;
     overflow: hidden;
     overscroll-behavior: none;
-    background: #120b09;
+    background: #100908;
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
     user-select: none;
@@ -36,7 +34,7 @@
     width: 100%;
     height: 100%;
     touch-action: none;
-    background: radial-gradient(circle at 50% 35%, #2a1814 0%, #0e0809 82%);
+    background: radial-gradient(circle at 50% 35%, #261612 0%, #0d0707 82%);
   }
   #viewport canvas {
     display: block;
@@ -59,6 +57,7 @@
     transition: opacity 0.25s, transform 0.25s;
   }
   .top-hud.ui-hidden { opacity: 0; transform: translateY(-16px); pointer-events: none !important; }
+
   .title-card {
     pointer-events: auto;
     background: var(--glass);
@@ -69,15 +68,19 @@
     padding: 9px 14px;
     display: flex; align-items: center; gap: 10px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    max-width: min(340px, 60vw);
   }
   .title-card .emblem {
-    width: 34px; height: 34px; border-radius: 10px;
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
     background: linear-gradient(135deg, #dc2626, #f59e0b);
     display: grid; place-items: center; font-size: 18px;
     box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
   }
   .title-card h1 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.3px; }
-  .title-card small { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .title-card small {
+    display: block; font-size: 11px; color: var(--muted); margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
 
   .top-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .pill-btn {
@@ -88,7 +91,7 @@
     -webkit-backdrop-filter: blur(14px);
     color: var(--text);
     border-radius: 12px;
-    padding: 8px 12px;
+    padding: 7px 11px;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
@@ -97,10 +100,44 @@
   }
   .pill-btn:active { transform: scale(0.95); }
   .pill-btn.active {
-    background: rgba(251, 191, 36, 0.25);
+    background: rgba(180, 83, 9, 0.86);
     border-color: var(--gold);
-    color: #fef08a;
+    color: #fffbeb;
+    box-shadow: 0 4px 12px rgba(180, 83, 9, 0.35);
   }
+
+  /* Now Playing Banner */
+  #nowPlayingPill {
+    position: fixed;
+    top: max(68px, calc(env(safe-area-inset-top) + 58px));
+    left: 12px;
+    z-index: 19;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: rgba(28, 16, 12, 0.84);
+    border: 1px solid rgba(251, 191, 36, 0.42);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    color: #fef08a;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    transition: opacity 0.25s;
+  }
+  #nowPlayingPill.visible { display: inline-flex; }
+  #nowPlayingPill.ui-hidden { opacity: 0; pointer-events: none; }
+  #nowPlayingPill button {
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    background: rgba(251, 191, 36, 0.16);
+    color: #fff7ed;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #nowPlayingPill button:active { transform: scale(0.94); }
 
   /* Bottom Camera & Festive Dock */
   .bottom-hud {
@@ -117,7 +154,7 @@
   }
   .bottom-hud.ui-hidden { opacity: 0; transform: translateY(20px); pointer-events: none !important; }
   .gesture-hint {
-    background: rgba(24, 15, 13, 0.78);
+    background: rgba(22, 14, 12, 0.8);
     border: 1px solid var(--border);
     border-radius: 999px;
     padding: 5px 14px;
@@ -179,13 +216,13 @@
   #loader {
     position: fixed; inset: 0; z-index: 35;
     display: grid; place-items: center;
-    background: radial-gradient(circle at 50% 45%, rgba(36, 18, 15, 0.88), rgba(10, 6, 6, 0.94));
+    background: radial-gradient(circle at 50% 45%, rgba(34, 18, 14, 0.92), rgba(10, 6, 6, 0.96));
     backdrop-filter: blur(8px);
-    transition: opacity 0.3s ease;
+    transition: opacity 0.35s ease;
   }
   #loader.hidden { opacity: 0; pointer-events: none; }
   .loader-card {
-    width: min(310px, 84vw);
+    width: min(330px, 86vw);
     background: var(--glass-strong);
     border: 1px solid var(--border);
     border-radius: 18px;
@@ -215,17 +252,22 @@
     <div class="emblem">🎄</div>
     <div>
       <h1>白六的聖誕客廳</h1>
-      <small id="statusSub">White-6 Merry Christmas · 360° 手指運鏡</small>
+      <small id="statusSub">高精細寫實 3D 客廳 · 手指運鏡觀察</small>
     </div>
   </div>
   <div class="top-actions">
     <button class="pill-btn" id="btnMusic">🎵 點唱機：關</button>
     <button class="pill-btn active" id="btnTrain">🚂 小火車</button>
     <button class="pill-btn" id="btnPose">🐾 換白六姿勢</button>
-    <button class="pill-btn active" id="btnSnow">❄️ 飄雪</button>
-    <button class="pill-btn" id="btnMood">🌙 夜燈</button>
+    <button class="pill-btn active" id="btnSnow">❄️ 窗外飄雪</button>
+    <button class="pill-btn" id="btnMood">🌙 溫馨夜燈</button>
     <button class="pill-btn" id="btnHideUi">👁 沉浸</button>
   </div>
+</div>
+
+<div id="nowPlayingPill">
+  <span id="nowPlayingText">🎵 Jingle Bells (1/6)</span>
+  <button id="btnNextSong">下一首 ⏭</button>
 </div>
 
 <button class="pill-btn" id="btnRestoreUi">👁 顯示介面</button>
@@ -235,10 +277,11 @@
   <div class="dock">
     <button data-cam="overview" class="active">🏠 客廳全景</button>
     <button data-cam="white6">🐶 白六特寫</button>
+    <button data-cam="fireplace">🔥 壁爐</button>
     <button data-cam="tree">🎄 聖誕樹</button>
     <button data-cam="train">🚂 小火車</button>
-    <button data-cam="fireplace">🔥 壁爐</button>
     <button data-cam="jukebox">🎵 點唱機</button>
+    <button data-cam="window">🪟 窗外雪景</button>
     <span class="sep"></span>
     <button id="btnTour" class="active">🎬 巡禮</button>
   </div>
@@ -246,10 +289,10 @@
 
 <div id="loader">
   <div class="loader-card">
-    <div style="font-size:32px; margin-bottom:6px;">🎄🐶✨</div>
-    <div style="font-size:16px; font-weight:800;" id="loaderTitle">正在佈置白六的聖誕客廳...</div>
+    <div style="font-size:32px; margin-bottom:6px;">🎄🐶🔥</div>
+    <div style="font-size:16px; font-weight:800;" id="loaderTitle">正在佈置高精細聖誕客廳...</div>
     <div class="bar"><div id="loaderBar"></div></div>
-    <div class="loader-meta" id="loaderMeta">載入白六 3D 模型中...</div>
+    <div class="loader-meta" id="loaderMeta">平行載入白六與寫實 3D 家具中...</div>
   </div>
 </div>
 
@@ -264,10 +307,10 @@ const viewport = $('viewport');
 
 // ==================== Renderer & Scene ====================
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x160d0b, 0.042);
+scene.fog = new THREE.FogExp2(0x130b09, 0.032);
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 60);
-camera.position.set(2.55, 1.72, 3.35);
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 65);
+camera.position.set(2.92, 1.92, 4.05);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -275,892 +318,1198 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.15;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 viewport.appendChild(renderer.domElement);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.05).texture;
-scene.environmentIntensity = 0.36;
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.42;
 
-// ==================== Procedural Textures (Zero External Asset Dependencies) ====================
-function makeWoodTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#6b4226';
-  ctx.fillRect(0, 0, 512, 512);
-  const planks = 8;
-  const ph = 512 / planks;
+// ==================== High-Detail Procedural PBR Textures (Diffuse + Bump + Roughness) ====================
+function makeOakWoodMaps() {
+  const S = 1024;
+  const cDiff = document.createElement('canvas'); cDiff.width = S; cDiff.height = S;
+  const ctx = cDiff.getContext('2d');
+  const cBump = document.createElement('canvas'); cBump.width = S; cBump.height = S;
+  const btx = cBump.getContext('2d');
+  const cRough = document.createElement('canvas'); cRough.width = S; cRough.height = S;
+  const rtx = cRough.getContext('2d');
+
+  ctx.fillStyle = '#5e3b22'; ctx.fillRect(0, 0, S, S);
+  btx.fillStyle = '#808080'; btx.fillRect(0, 0, S, S);
+  rtx.fillStyle = '#999999'; rtx.fillRect(0, 0, S, S);
+
+  const planks = 10;
+  const ph = S / planks;
+  let seed = 42;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
   for (let i = 0; i < planks; i++) {
-    const shade = (i % 3 - 1) * 10;
-    ctx.fillStyle = `rgb(${112 + shade}, ${71 + shade * 0.7}, ${42 + shade * 0.5})`;
-    ctx.fillRect(0, i * ph + 1, 512, ph - 2);
-    // Subtle wood grain lines
-    for (let g = 0; g < 18; g++) {
-      ctx.strokeStyle = `rgba(48, 26, 12, ${0.07 + Math.random() * 0.1})`;
-      ctx.lineWidth = 1 + Math.random() * 1.5;
+    const tone = (rand() - 0.5) * 26;
+    const r = Math.round(114 + tone), g = Math.round(73 + tone * 0.72), b = Math.round(44 + tone * 0.52);
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.fillRect(0, i * ph + 2, S, ph - 3);
+
+    const rv = Math.round(115 + (rand() - 0.5) * 40);
+    rtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+    rtx.fillRect(0, i * ph + 2, S, ph - 3);
+
+    // Organic oak grain fibers
+    for (let f = 0; f < 42; f++) {
+      const gy = i * ph + 3 + rand() * (ph - 6);
+      const a = 0.04 + rand() * 0.11;
+      const dark = rand() > 0.35;
+      ctx.strokeStyle = dark ? `rgba(38,20,8,${a})` : `rgba(176,132,92,${a * 0.65})`;
+      ctx.lineWidth = 0.8 + rand() * 2.1;
       ctx.beginPath();
-      const gy = i * ph + Math.random() * ph;
       ctx.moveTo(0, gy);
-      ctx.bezierCurveTo(170, gy + (Math.random() - 0.5) * 6, 340, gy + (Math.random() - 0.5) * 6, 512, gy);
+      const w1 = (rand() - 0.5) * 10, w2 = (rand() - 0.5) * 10;
+      ctx.bezierCurveTo(S * 0.33, gy + w1, S * 0.66, gy + w2, S, gy);
       ctx.stroke();
+
+      btx.strokeStyle = dark ? 'rgba(95,95,95,0.28)' : 'rgba(165,165,165,0.22)';
+      btx.lineWidth = 1.2;
+      btx.beginPath(); btx.moveTo(0, gy); btx.bezierCurveTo(S * 0.33, gy + w1, S * 0.66, gy + w2, S, gy); btx.stroke();
     }
-    // Plank joint
-    ctx.fillStyle = 'rgba(28, 14, 6, 0.45)';
-    ctx.fillRect(0, i * ph, 512, 2);
-    const vx = ((i * 173) % 420) + 40;
-    ctx.fillRect(vx, i * ph, 2, ph);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3.5, 3.0);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
 
-function makeBrickTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#cbbba8'; // mortar
-  ctx.fillRect(0, 0, 512, 512);
-  const rows = 14, cols = 6;
-  const rh = 512 / rows, cw = 512 / cols;
-  for (let r = 0; r < rows; r++) {
-    const offset = (r % 2) * (cw / 2);
-    for (let k = -1; k <= cols; k++) {
-      const v = Math.floor((Math.random() - 0.5) * 24);
-      ctx.fillStyle = `rgb(${152 + v}, ${70 + Math.floor(v * 0.6)}, ${52 + Math.floor(v * 0.5)})`;
-      ctx.fillRect(k * cw + offset + 3, r * rh + 3, cw - 6, rh - 6);
+    // Subtle knot
+    if (rand() > 0.55) {
+      const kx = 80 + rand() * (S - 160), ky = i * ph + ph * (0.28 + rand() * 0.44);
+      ctx.fillStyle = 'rgba(42,22,10,0.28)';
+      ctx.beginPath(); ctx.ellipse(kx, ky, 14, 5, (rand() - 0.5) * 0.2, 0, Math.PI * 2); ctx.fill();
     }
+
+    // Deep bevel seam
+    ctx.fillStyle = 'rgba(22,11,5,0.68)'; ctx.fillRect(0, i * ph, S, 3);
+    btx.fillStyle = '#181818'; btx.fillRect(0, i * ph, S, 4);
+    rtx.fillStyle = '#eaeaea'; rtx.fillRect(0, i * ph, S, 4);
+
+    // End-joint staggered per row
+    const vx = Math.round(((i * 317 + 130) % (S - 140)) + 70);
+    ctx.fillRect(vx, i * ph, 3, ph);
+    btx.fillRect(vx, i * ph, 3, ph);
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1.3, 1.4);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+
+  const wrap = (c, isColor) => {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3.2, 2.8);
+    t.anisotropy = 8;
+    if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  return { map: wrap(cDiff, true), bumpMap: wrap(cBump, false), roughnessMap: wrap(cRough, false) };
 }
 
-function makeRugTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
+function makePersianRugMaps() {
+  const S = 1024;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
   const ctx = c.getContext('2d');
-  // Rich Christmas crimson rug
-  ctx.fillStyle = '#7f1d1d';
-  ctx.fillRect(0, 0, 512, 512);
-  // Subtle fabric weave noise
-  for (let i = 0; i < 6000; i++) {
-    ctx.fillStyle = i % 2 ? 'rgba(255,240,220,0.05)' : 'rgba(30,0,0,0.08)';
-    ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 2);
-  }
-  // Cream & gold Nordic border
-  ctx.strokeStyle = '#fef3c7';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(24, 24, 464, 464);
-  ctx.strokeStyle = '#d97706';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(42, 42, 428, 428);
-  ctx.strokeStyle = 'rgba(254, 243, 199, 0.55)';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([8, 8]);
-  ctx.strokeRect(56, 56, 400, 400);
-  ctx.setLineDash([]);
-  // Subtle center medallion
-  ctx.strokeStyle = 'rgba(253, 230, 138, 0.35)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(256, 256, 115, 0, Math.PI * 2);
-  ctx.stroke();
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
+  const cb = document.createElement('canvas'); cb.width = S; cb.height = S;
+  const btx = cb.getContext('2d');
 
-function makePlaidTexture(base = '#991b1b', stripe1 = '#14532d', stripe2 = '#f59e0b') {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 256;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = base;
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.fillStyle = stripe1;
-  ctx.globalAlpha = 0.55;
-  for (let i = 0; i < 256; i += 64) {
-    ctx.fillRect(i, 0, 20, 256);
-    ctx.fillRect(0, i, 256, 20);
-  }
-  ctx.fillStyle = stripe2;
-  ctx.globalAlpha = 0.85;
-  for (let i = 32; i < 256; i += 64) {
-    ctx.fillRect(i, 0, 4, 256);
-    ctx.fillRect(0, i, 256, 4);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 2);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
+  // Deep heirloom burgundy base
+  const bg = ctx.createRadialGradient(S / 2, S / 2, 80, S / 2, S / 2, S * 0.72);
+  bg.addColorStop(0, '#7c1d21');
+  bg.addColorStop(0.65, '#5e1418');
+  bg.addColorStop(1, '#461013');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, S, S);
 
-function makeNightWindowTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
-  const ctx = c.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#071126');
-  grad.addColorStop(0.65, '#13274a');
-  grad.addColorStop(1, '#27436e');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 512);
-  // Stars
-  for (let i = 0; i < 85; i++) {
-    ctx.fillStyle = `rgba(255, 250, 230, ${0.35 + Math.random() * 0.65})`;
-    const r = 0.8 + Math.random() * 1.8;
+  // Outer multi-band woven border
+  const drawFrame = (pad, lw, col) => {
+    ctx.strokeStyle = col; ctx.lineWidth = lw;
+    ctx.strokeRect(pad, pad, S - pad * 2, S - pad * 2);
+  };
+  drawFrame(20, 26, '#dfd0b4');
+  drawFrame(42, 4, '#233a2c');
+  drawFrame(56, 36, '#1e3529');
+  drawFrame(80, 5, '#c89b52');
+  drawFrame(94, 14, '#e7dac0');
+  drawFrame(112, 4, '#8b2626');
+
+  // Repeating botanical diamond motifs inside the dark green border band
+  for (let i = 0; i < 16; i++) {
+    const t = 86 + (i / 15) * (S - 172);
+    const drawDiamond = (x, y) => {
+      ctx.fillStyle = i % 2 === 0 ? '#d8a657' : '#b83232';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 11); ctx.lineTo(x + 11, y); ctx.lineTo(x, y + 11); ctx.lineTo(x - 11, y);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f3e7cf';
+      ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
+    };
+    drawDiamond(t, 56); drawDiamond(t, S - 56);
+    drawDiamond(56, t); drawDiamond(S - 56, t);
+  }
+
+  // Ornate central Persian medallion
+  ctx.save();
+  ctx.translate(S / 2, S / 2);
+  for (let r = 210; r >= 65; r -= 38) {
     ctx.beginPath();
-    ctx.arc(Math.random() * 512, Math.random() * 340, r, 0, Math.PI * 2);
+    for (let a = 0; a < 16; a++) {
+      const ang = (a / 16) * Math.PI * 2;
+      const rad = a % 2 === 0 ? r : r * 0.84;
+      const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+      if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = r === 210 ? 'rgba(202,155,82,0.18)' : r === 172 ? '#1f362b' : r === 134 ? '#8a2326' : '#c89b52';
+    ctx.fill();
+    ctx.strokeStyle = '#eadcc2'; ctx.lineWidth = 3; ctx.stroke();
+  }
+  ctx.restore();
+
+  // Fine woven wool carpet knot texture on BOTH diffuse & bump!
+  btx.fillStyle = '#808080'; btx.fillRect(0, 0, S, S);
+  for (let y = 0; y < S; y += 3) {
+    for (let x = 0; x < S; x += 4) {
+      const n = ((x * 37 + y * 91) % 29) - 14;
+      ctx.fillStyle = n > 0 ? `rgba(255,244,225,${n * 0.004})` : `rgba(20,6,6,${-n * 0.0055})`;
+      ctx.fillRect(x, y, 3, 2);
+      const bv = 128 + n * 4;
+      btx.fillStyle = `rgb(${bv},${bv},${bv})`;
+      btx.fillRect(x, y, 3, 2);
+    }
+  }
+
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const bumpMap = new THREE.CanvasTexture(cb); bumpMap.anisotropy = 8;
+  return { map, bumpMap };
+}
+
+function makePlasterMaps() {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#e7dac9'; ctx.fillRect(0, 0, S, S);
+  const cb = document.createElement('canvas'); cb.width = S; cb.height = S;
+  const btx = cb.getContext('2d');
+  btx.fillStyle = '#808080'; btx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 9000; i++) {
+    const x = Math.random() * S, y = Math.random() * S, r = 1 + Math.random() * 4;
+    const d = Math.random() > 0.5;
+    ctx.fillStyle = d ? 'rgba(255,248,238,0.06)' : 'rgba(130,104,80,0.05)';
+    ctx.fillRect(x, y, r, r);
+    btx.fillStyle = d ? 'rgba(155,155,155,0.22)' : 'rgba(105,105,105,0.22)';
+    btx.fillRect(x, y, r, r);
+  }
+  const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(2.5, 1.5); map.colorSpace = THREE.SRGBColorSpace;
+  const bumpMap = new THREE.CanvasTexture(cb); bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(2.5, 1.5);
+  return { map, bumpMap };
+}
+
+function makeNightSkyBackdropTexture() {
+  const W = 1024, H = 768;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#040a18');
+  g.addColorStop(0.55, '#0e1f3d');
+  g.addColorStop(0.85, '#1d375c');
+  g.addColorStop(1, '#33537c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // Twinkling winter stars
+  for (let i = 0; i < 160; i++) {
+    const a = 0.25 + Math.random() * 0.75;
+    ctx.fillStyle = `rgba(255,250,235,${a})`;
+    ctx.beginPath();
+    ctx.arc(Math.random() * W, Math.random() * H * 0.68, 0.7 + Math.random() * 1.9, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Glowing crescent moon
+  // Soft moon halo + crescent moon
+  const mg = ctx.createRadialGradient(730, 175, 12, 730, 175, 120);
+  mg.addColorStop(0, 'rgba(254, 249, 195, 0.55)');
+  mg.addColorStop(0.45, 'rgba(186, 230, 253, 0.16)');
+  mg.addColorStop(1, 'rgba(186, 230, 253, 0)');
+  ctx.fillStyle = mg; ctx.fillRect(580, 30, 300, 300);
   ctx.fillStyle = '#fef9c3';
-  ctx.beginPath(); ctx.arc(375, 110, 32, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#0c1b36';
-  ctx.beginPath(); ctx.arc(389, 102, 27, 0, Math.PI * 2); ctx.fill();
-  // Snowy hills & pine silhouettes
+  ctx.beginPath(); ctx.arc(730, 175, 36, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0a1730';
+  ctx.beginPath(); ctx.arc(746, 165, 31, 0, Math.PI * 2); ctx.fill();
+
+  // Distant snowy mountain ridge & evergreen forest silhouettes
+  ctx.fillStyle = '#647d9e';
+  ctx.beginPath();
+  ctx.moveTo(0, 590); ctx.quadraticCurveTo(220, 495, 470, 565); ctx.quadraticCurveTo(750, 620, W, 515);
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
   ctx.fillStyle = '#cbd5e1';
   ctx.beginPath();
-  ctx.moveTo(0, 440); ctx.quadraticCurveTo(160, 390, 330, 435); ctx.quadraticCurveTo(440, 460, 512, 420);
-  ctx.lineTo(512, 512); ctx.lineTo(0, 512); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#0c1c2e';
-  for (const [px, py, s] of [[85, 425, 1.0], [145, 430, 0.78], [415, 432, 0.95], [465, 425, 0.72]]) {
-    ctx.beginPath();
-    ctx.moveTo(px, py - 90 * s); ctx.lineTo(px - 34 * s, py); ctx.lineTo(px + 34 * s, py);
-    ctx.closePath(); ctx.fill();
+  ctx.moveTo(0, 645); ctx.quadraticCurveTo(300, 585, 620, 635); ctx.quadraticCurveTo(850, 665, W, 610);
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+  // Layered pine silhouettes with snow caps
+  const pines = [[120, 635, 1.25], [215, 642, 0.95], [305, 632, 0.72], [790, 648, 1.1], [895, 635, 1.35], [970, 640, 0.85]];
+  for (const [px, py, sc] of pines) {
+    for (let t = 0; t < 4; t++) {
+      const ty = py - t * 34 * sc;
+      const tw = (52 - t * 10) * sc;
+      const th = 58 * sc;
+      ctx.fillStyle = '#0c1b2c';
+      ctx.beginPath();
+      ctx.moveTo(px, ty - th); ctx.lineTo(px - tw, ty); ctx.lineTo(px + tw, ty);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(226,238,249,0.55)';
+      ctx.beginPath();
+      ctx.moveTo(px, ty - th); ctx.lineTo(px - tw * 0.48, ty - th * 0.46); ctx.lineTo(px + tw * 0.42, ty - th * 0.42);
+      ctx.closePath(); ctx.fill();
+    }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-// ==================== Build Cozy Cutaway Christmas Living Room ====================
+function makeSoftGlowSpriteTexture(inner = 'rgba(255,248,220,1)', mid = 'rgba(255,205,110,0.45)') {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 31);
+  g.addColorStop(0, inner);
+  g.addColorStop(0.35, mid);
+  g.addColorStop(1, 'rgba(255,180,80,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+// ==================== Architectural Living Room Shell ====================
 const roomGroup = new THREE.Group();
 scene.add(roomGroup);
 
-const woodTex = makeWoodTexture();
-const brickTex = makeBrickTexture();
-const rugTex = makeRugTexture();
-const plaidTex = makePlaidTexture();
+const oakMaps = makeOakWoodMaps();
+const rugMaps = makePersianRugMaps();
+const plasterMaps = makePlasterMaps();
 
-const matFloor = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.58, metalness: 0.04 });
-const matWallUpper = new THREE.MeshStandardMaterial({ color: 0xe8d9c5, roughness: 0.88 });
-const matWainscot = new THREE.MeshStandardMaterial({ color: 0xf6efe6, roughness: 0.72 });
-const matTrim = new THREE.MeshStandardMaterial({ color: 0xfaf5ee, roughness: 0.55 });
-const matDarkWood = new THREE.MeshStandardMaterial({ color: 0x4b2e1a, roughness: 0.5 });
-const matGold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.22, metalness: 0.85 });
-const matRedVelvet = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.65 });
-const matPine = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.78 });
-const matPineLight = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.75 });
+const matFloor = new THREE.MeshStandardMaterial({
+  map: oakMaps.map,
+  bumpMap: oakMaps.bumpMap,
+  bumpScale: 0.012,
+  roughnessMap: oakMaps.roughnessMap,
+  roughness: 0.62,
+  metalness: 0.04,
+});
+const matWallUpper = new THREE.MeshStandardMaterial({
+  map: plasterMaps.map,
+  bumpMap: plasterMaps.bumpMap,
+  bumpScale: 0.005,
+  roughness: 0.9,
+});
+const matWainscot = new THREE.MeshStandardMaterial({ color: 0xf4ede3, roughness: 0.65 });
+const matTrim = new THREE.MeshStandardMaterial({ color: 0xf9f4ec, roughness: 0.5 });
+const matBrass = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.25, metalness: 0.88 });
+const matDarkWalnut = new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.55 });
+const matVelvetDrape = new THREE.MeshStandardMaterial({ color: 0x7a161c, roughness: 0.82, side: THREE.DoubleSide });
 
-// 1. Floor platform (beveled diorama floor)
-const floor = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.16, 5.4), matFloor);
+// 1. Beveled Hardwood Floor Platform
+const floor = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.16, 5.8), matFloor);
 floor.position.set(0, -0.08, 0);
 floor.receiveShadow = true;
 roomGroup.add(floor);
 
-// 2. Back Wall (z = -2.65) + Left Wall (x = -3.35) — cutaway L-shape so 360° finger orbiting is never blocked!
-function buildWall(w, h, pos, rotY) {
+// Dark mahogany diorama plinth trim around floor edge
+const plinth = new THREE.Mesh(new THREE.BoxGeometry(7.28, 0.14, 5.88), matDarkWalnut);
+plinth.position.set(0, -0.1, 0);
+roomGroup.add(plinth);
+
+// Helper to build finely molded wainscoting wall sections
+function buildPaneledWallSegment(w, h, pos, rotY, addWainscot = true, addCrown = true) {
   const wg = new THREE.Group();
   const upper = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), matWallUpper);
   upper.position.y = h / 2;
   upper.receiveShadow = true;
   wg.add(upper);
 
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(w, 0.96, 0.17), matWainscot);
-  lower.position.y = 0.48;
-  lower.receiveShadow = true;
-  wg.add(lower);
+  if (addWainscot) {
+    const wh = Math.min(0.96, h);
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(w, wh, 0.165), matWainscot);
+    lower.position.y = wh / 2;
+    lower.receiveShadow = true;
+    wg.add(lower);
 
-  const chairRail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.07, 0.2), matTrim);
-  chairRail.position.y = 0.98;
-  wg.add(chairRail);
+    // Recessed architectural wainscot panel frames
+    const panelCount = Math.max(1, Math.round(w / 0.88));
+    const pw = (w - 0.16) / panelCount;
+    for (let i = 0; i < panelCount; i++) {
+      const px = -w / 2 + 0.08 + pw * (i + 0.5);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(pw - 0.14, 0.56, 0.18), matTrim);
+      frame.position.set(px, 0.52, 0.005);
+      frame.receiveShadow = true;
+      wg.add(frame);
+      const inset = new THREE.Mesh(new THREE.BoxGeometry(pw - 0.22, 0.48, 0.186), matWainscot);
+      inset.position.set(px, 0.52, 0.005);
+      inset.receiveShadow = true;
+      wg.add(inset);
+    }
 
-  const baseboard = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.14, 0.2), matTrim);
-  baseboard.position.y = 0.07;
-  wg.add(baseboard);
+    const chairRail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, 0.065, 0.21), matTrim);
+    chairRail.position.y = 0.98;
+    chairRail.castShadow = true;
+    wg.add(chairRail);
+
+    const baseboard = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, 0.14, 0.2), matTrim);
+    baseboard.position.y = 0.07;
+    wg.add(baseboard);
+  }
+  if (addCrown) {
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, 0.11, 0.22), matTrim);
+    crown.position.y = h - 0.055;
+    wg.add(crown);
+  }
 
   wg.position.copy(pos);
   wg.rotation.y = rotY;
   roomGroup.add(wg);
-}
-buildWall(6.8, 3.25, new THREE.Vector3(0, 0, -2.65), 0);
-buildWall(5.4, 3.25, new THREE.Vector3(-3.35, 0, 0), Math.PI / 2);
-
-// 3. Plush Christmas Rug right where White-6 rests!
-const rug = new THREE.Mesh(
-  new THREE.BoxGeometry(2.85, 0.024, 2.05),
-  new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.94 })
-);
-rug.position.set(0.05, 0.012, 0.2);
-rug.receiveShadow = true;
-roomGroup.add(rug);
-
-// 4. Cozy Brick & White-Mantel Fireplace (Back-Center)
-const fp = new THREE.Group();
-fp.position.set(-0.35, 0, -2.28);
-roomGroup.add(fp);
-
-const hearth = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.1, 0.88), new THREE.MeshStandardMaterial({ color: 0x9c8978, roughness: 0.78 }));
-hearth.position.set(0, 0.05, 0.08);
-hearth.receiveShadow = true; hearth.castShadow = true;
-fp.add(hearth);
-
-const chimney = new THREE.Mesh(new THREE.BoxGeometry(1.78, 3.25, 0.62), new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.88 }));
-chimney.position.set(0, 1.625, -0.05);
-chimney.receiveShadow = true; chimney.castShadow = true;
-fp.add(chimney);
-
-// White mantel surround & shelf
-const mantelLeft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.25, 0.68), matTrim);
-mantelLeft.position.set(-0.82, 0.68, 0.0); mantelLeft.castShadow = true; fp.add(mantelLeft);
-const mantelRight = mantelLeft.clone();
-mantelRight.position.x = 0.82; fp.add(mantelRight);
-const mantelTopBar = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.24, 0.7), matTrim);
-mantelTopBar.position.set(0, 1.26, 0.0); mantelTopBar.castShadow = true; fp.add(mantelTopBar);
-const mantelShelf = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.09, 0.82), matTrim);
-mantelShelf.position.set(0, 1.42, 0.06); mantelShelf.castShadow = true; mantelShelf.receiveShadow = true; fp.add(mantelShelf);
-
-// Dark firebox recess
-const firebox = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.86, 0.36), new THREE.MeshStandardMaterial({ color: 0x140c0a, roughness: 0.95 }));
-firebox.position.set(0, 0.52, 0.14);
-fp.add(firebox);
-
-// Logs + Glowing Embers + Animated Fire Flames
-const logMat = new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.95 });
-for (const [lx, ly, lz, rx, rz] of [[-0.14, 0.18, 0.2, 0.1, 1.42], [0.15, 0.2, 0.22, -0.15, -1.35], [0, 0.25, 0.18, 0.2, 1.57]]) {
-  const log = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.58, 10), logMat);
-  log.position.set(lx, ly, lz);
-  log.rotation.set(rx, 0, rz);
-  fp.add(log);
-}
-const emberBed = new THREE.Mesh(
-  new THREE.SphereGeometry(0.28, 12, 8),
-  new THREE.MeshBasicMaterial({ color: 0xff5a1f })
-);
-emberBed.scale.set(1.5, 0.22, 0.85);
-emberBed.position.set(0, 0.13, 0.22);
-fp.add(emberBed);
-
-const flames = [];
-const flameColors = [0xff6a00, 0xffaa00, 0xffe066, 0xff4500];
-for (let i = 0; i < 7; i++) {
-  const f = new THREE.Mesh(
-    new THREE.ConeGeometry(0.08 + (i % 3) * 0.025, 0.28 + (i % 2) * 0.12, 7),
-    new THREE.MeshBasicMaterial({ color: flameColors[i % flameColors.length], transparent: true, opacity: 0.88 })
-  );
-  f.position.set((i - 3) * 0.09, 0.32 + (i % 2) * 0.04, 0.21 + (i % 2) * 0.03);
-  f.userData = { baseY: f.position.y, phase: i * 1.15 };
-  fp.add(f);
-  flames.push(f);
+  return wg;
 }
 
-// Mantel Pine Garland + Fairy Lights + 3 Stockings + Wreath + Candles
-const twinklingBulbs = [];
-for (let i = 0; i < 19; i++) {
-  const t = i / 18;
-  const gx = -0.96 + t * 1.92;
-  const sag = Math.sin(t * Math.PI) * 0.06;
-  const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.085, 0), i % 2 ? matPine : matPineLight);
-  tuft.position.set(gx, 1.46 - sag * 0.35, 0.44);
-  tuft.scale.set(1.3, 0.75, 0.85);
-  fp.add(tuft);
-  if (i % 2 === 0) {
-    const bulbMat = new THREE.MeshBasicMaterial({ color: i % 4 === 0 ? 0xfef08a : 0xffedd5 });
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), bulbMat);
-    bulb.position.set(gx, 1.44 - sag * 0.3, 0.51);
-    bulb.userData = { phase: i * 0.8, baseColor: bulbMat.color.clone() };
-    fp.add(bulb);
-    twinklingBulbs.push(bulb);
-  }
-}
+// 2. Back Wall (z = -2.85, x ∈ [-3.6, +3.6])
+buildPaneledWallSegment(7.2, 3.35, new THREE.Vector3(0, 0, -2.85), 0, true, true);
 
-// 3 Hanging Christmas Stockings
-for (const [sx, col] of [[-0.56, 0xb91c1c], [0.0, 0x15803d], [0.56, 0xdc2626]]) {
-  const st = new THREE.Group();
-  st.position.set(sx, 1.28, 0.43);
-  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.06), new THREE.MeshStandardMaterial({ color: col, roughness: 0.82 }));
-  leg.position.y = -0.14; st.add(leg);
-  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.06), new THREE.MeshStandardMaterial({ color: col, roughness: 0.82 }));
-  foot.position.set(0.04, -0.27, 0); st.add(foot);
-  const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.075), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.9 }));
-  cuff.position.y = -0.02; st.add(cuff);
-  st.rotation.z = -0.08;
-  fp.add(st);
-}
+// 3. Left Wall (x = -3.55, z ∈ [-2.9, +2.9]) WITH A REAL RECESSED WINDOW OPENING (z ∈ [-1.05, +0.85], y ∈ [1.06, 2.66])!
+// Segment A: z ∈ [-2.9, -1.05] (width = 1.85, center z = -1.975)
+buildPaneledWallSegment(1.85, 3.35, new THREE.Vector3(-3.55, 0, -1.975), Math.PI / 2, true, true);
+// Segment B: z ∈ [+0.85, +2.9] (width = 2.05, center z = +1.875)
+buildPaneledWallSegment(2.05, 3.35, new THREE.Vector3(-3.55, 0, 1.875), Math.PI / 2, true, true);
+// Segment C: Below window sill (z ∈ [-1.05, +0.85], width = 1.90, height = 1.06)
+buildPaneledWallSegment(1.90, 1.06, new THREE.Vector3(-3.55, 0, -0.10), Math.PI / 2, true, false);
+// Segment D: Above window header (z ∈ [-1.05, +0.85], width = 1.90, y ∈ [2.66, 3.35], height = 0.69)
+const topHeader = buildPaneledWallSegment(1.90, 0.69, new THREE.Vector3(-3.55, 2.66, -0.10), Math.PI / 2, false, true);
 
-// Christmas Wreath above fireplace
-const wreath = new THREE.Group();
-wreath.position.set(0, 2.22, 0.31);
-const wreathRing = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.1, 12, 28), matPine);
-wreath.add(wreathRing);
-for (let i = 0; i < 12; i++) {
-  const ang = (i / 12) * Math.PI * 2;
-  const berry = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), i % 2 === 0 ? matRedVelvet : matGold);
-  berry.position.set(Math.cos(ang) * 0.38, Math.sin(ang) * 0.38, 0.09);
-  wreath.add(berry);
-}
-const bowL = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.18, 6), matRedVelvet);
-bowL.position.set(-0.08, -0.38, 0.1); bowL.rotation.z = 1.25; wreath.add(bowL);
-const bowR = bowL.clone(); bowR.position.x = 0.08; bowR.rotation.z = -1.25; wreath.add(bowR);
-fp.add(wreath);
-
-// Glowing Candles on Mantel
-for (const [cx, ch] of [[-0.86, 0.22], [-0.72, 0.15], [0.74, 0.18], [0.88, 0.24]]) {
-  const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.038, ch, 12), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 }));
-  candle.position.set(cx, 1.465 + ch / 2, 0.24);
-  fp.add(candle);
-  const cf = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-  cf.scale.set(0.7, 1.6, 0.7);
-  cf.position.set(cx, 1.465 + ch + 0.03, 0.24);
-  cf.userData = { baseY: cf.position.y, phase: cx * 7 };
-  fp.add(cf);
-  flames.push(cf);
-}
-
-// 5. Tall Glowing Christmas Tree (Back-Right) + Presents!
-const tree = new THREE.Group();
-tree.position.set(1.88, 0, -1.42);
-roomGroup.add(tree);
-
-const treeSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.94, 0.02, 32), matRedVelvet);
-treeSkirt.position.y = 0.01; treeSkirt.receiveShadow = true; tree.add(treeSkirt);
-const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.55, 12), matDarkWood);
-trunk.position.y = 0.27; trunk.castShadow = true; tree.add(trunk);
-
-const tiers = [
-  { y: 0.72, r: 0.98, h: 0.78 },
-  { y: 1.15, r: 0.84, h: 0.72 },
-  { y: 1.54, r: 0.70, h: 0.66 },
-  { y: 1.89, r: 0.55, h: 0.60 },
-  { y: 2.20, r: 0.40, h: 0.52 },
-  { y: 2.47, r: 0.25, h: 0.44 },
-];
-tiers.forEach((t, idx) => {
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 14), idx % 2 === 0 ? matPine : matPineLight);
-  cone.position.y = t.y;
-  cone.rotation.y = idx * 0.45;
-  cone.castShadow = true;
-  cone.receiveShadow = true;
-  tree.add(cone);
-});
-
-// Glowing 3D Star Topper
-const starTop = new THREE.Mesh(
-  new THREE.OctahedronGeometry(0.16, 0),
-  new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.6, roughness: 0.2, metalness: 0.8 })
-);
-starTop.position.y = 2.74;
-starTop.scale.set(1.0, 1.35, 0.45);
-tree.add(starTop);
-
-// Ornaments & Twinkling Fairy Lights spiraling up the tree!
-const ornMats = [
-  new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.18, metalness: 0.75 }),
-  new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.16, metalness: 0.88 }),
-  new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2, metalness: 0.55 }),
-  new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2, metalness: 0.75 }),
-];
-for (let i = 0; i < 46; i++) {
-  const u = i / 46;
-  const y = 0.52 + u * 2.02;
-  const r = (1.0 - u) * 0.86 + 0.12;
-  const ang = i * 2.399; // golden angle spiral
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 12), ornMats[i % ornMats.length]);
-  orb.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
-  tree.add(orb);
-}
-const lightColors = [0xfef08a, 0xfde68a, 0xffb703, 0xfca5a5, 0xbae6fd];
-for (let i = 0; i < 78; i++) {
-  const u = i / 78;
-  const y = 0.46 + u * 2.12;
-  const r = (1.0 - u) * 0.90 + 0.11;
-  const ang = u * Math.PI * 12;
-  const c = new THREE.Color(lightColors[i % lightColors.length]);
-  const b = new THREE.Mesh(new THREE.SphereGeometry(0.024, 7, 7), new THREE.MeshBasicMaterial({ color: c }));
-  b.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
-  b.userData = { phase: i * 0.63, baseColor: c.clone() };
-  tree.add(b);
-  twinklingBulbs.push(b);
-}
-
-// Wrapped Gift Boxes under the tree
-function addGift(parent, x, z, sx, sy, sz, boxCol, ribCol, rotY = 0) {
-  const g = new THREE.Group();
-  const bMat = new THREE.MeshStandardMaterial({ color: boxCol, roughness: 0.52 });
-  const rMat = new THREE.MeshStandardMaterial({ color: ribCol, roughness: 0.28, metalness: 0.4 });
-  const box = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), bMat);
-  box.position.y = sy / 2; box.castShadow = true; box.receiveShadow = true; g.add(box);
-  const r1 = new THREE.Mesh(new THREE.BoxGeometry(sx + 0.012, sy + 0.012, sz * 0.16), rMat);
-  r1.position.y = sy / 2; g.add(r1);
-  const r2 = new THREE.Mesh(new THREE.BoxGeometry(sx * 0.16, sy + 0.012, sz + 0.012), rMat);
-  r2.position.y = sy / 2; g.add(r2);
-  const bow = new THREE.Mesh(new THREE.TorusKnotGeometry(Math.min(sx, sz) * 0.16, 0.015, 24, 6), rMat);
-  bow.position.y = sy + 0.03; bow.rotation.x = Math.PI / 2; g.add(bow);
-  g.position.set(x, 0.02, z);
-  g.rotation.y = rotY;
-  parent.add(g);
-}
-addGift(tree, -0.58, 0.52, 0.34, 0.26, 0.34, 0xdc2626, 0xfbbf24, 0.3);
-addGift(tree, -0.14, 0.68, 0.42, 0.22, 0.30, 0x15803d, 0xfef3c7, -0.2);
-addGift(tree, 0.42, 0.56, 0.30, 0.34, 0.30, 0xf59e0b, 0xb91c1c, 0.55);
-addGift(tree, -0.78, 0.08, 0.28, 0.20, 0.28, 0xfef3c7, 0xdc2626, 0.15);
-addGift(tree, 0.68, 0.12, 0.36, 0.24, 0.28, 0x1d4ed8, 0xfbbf24, -0.4);
-addGift(tree, 0.12, 0.78, 0.22, 0.18, 0.22, 0x991b1b, 0xfde68a, 0.4);
-
-// 6. Winter Night Window on Left Wall (x = -3.26)
+// 4. REAL RECESSED WINTER NIGHT WINDOW + STRICTLY EXTERIOR SNOWFALL (ZERO INDOOR SNOW!)
 const winGroup = new THREE.Group();
-winGroup.position.set(-3.26, 1.85, -0.25);
+winGroup.position.set(-3.55, 1.86, -0.10);
 winGroup.rotation.y = Math.PI / 2;
 roomGroup.add(winGroup);
 
-const nightPane = new THREE.Mesh(
-  new THREE.PlaneGeometry(1.75, 1.55),
-  new THREE.MeshBasicMaterial({ map: makeNightWindowTexture() })
+// Exterior winter shadow-box diorama BEHIND the window (local z ∈ [-1.45, -0.08], completely outside the room!)
+const extW = 1.92, extH = 1.62, extD = 1.35;
+const nightBackdrop = new THREE.Mesh(
+  new THREE.PlaneGeometry(extW + 0.16, extH + 0.16),
+  new THREE.MeshBasicMaterial({ map: makeNightSkyBackdropTexture() })
 );
-winGroup.add(nightPane);
-// White window frame & mullions
-for (const [fx, fy, fw, fh] of [
-  [0, 0.8, 1.9, 0.1], [0, -0.8, 1.9, 0.1], [-0.9, 0, 0.1, 1.7], [0.9, 0, 0.1, 1.7],
-  [0, 0, 0.06, 1.6], [0, 0.05, 1.78, 0.06]
+nightBackdrop.position.set(0, 0, -extD);
+winGroup.add(nightBackdrop);
+
+// Dark exterior casing walls so viewing at oblique angles only reveals the snowy winter night
+const casingMat = new THREE.MeshStandardMaterial({ color: 0x0b1322, roughness: 0.95, side: THREE.DoubleSide });
+const extTop = new THREE.Mesh(new THREE.PlaneGeometry(extW + 0.16, extD), casingMat);
+extTop.position.set(0, extH / 2 + 0.04, -extD / 2); extTop.rotation.x = Math.PI / 2; winGroup.add(extTop);
+const extBot = new THREE.Mesh(new THREE.PlaneGeometry(extW + 0.16, extD), new THREE.MeshStandardMaterial({ color: 0xdbe6f2, roughness: 0.9, side: THREE.DoubleSide })); // Snow-covered exterior ledge!
+extBot.position.set(0, -extH / 2 - 0.02, -extD / 2); extBot.rotation.x = -Math.PI / 2; winGroup.add(extBot);
+const extSideL = new THREE.Mesh(new THREE.PlaneGeometry(extD, extH + 0.16), casingMat);
+extSideL.position.set(-extW / 2 - 0.04, 0, -extD / 2); extSideL.rotation.y = Math.PI / 2; winGroup.add(extSideL);
+const extSideR = new THREE.Mesh(new THREE.PlaneGeometry(extD, extH + 0.16), casingMat);
+extSideR.position.set(extW / 2 + 0.04, 0, -extD / 2); extSideR.rotation.y = -Math.PI / 2; winGroup.add(extSideR);
+// Exterior back cover so orbiting outside the diorama looks clean
+const extBackCover = new THREE.Mesh(new THREE.BoxGeometry(extW + 0.24, extH + 0.24, 0.08), matDarkWalnut);
+extBackCover.position.set(0, 0, -extD - 0.05); winGroup.add(extBackCover);
+
+// Subtle frosted glass pane with physical reflection
+const glassPane = new THREE.Mesh(
+  new THREE.PlaneGeometry(extW - 0.04, extH - 0.04),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xcbe4ff,
+    transparent: true,
+    opacity: 0.14,
+    roughness: 0.08,
+    metalness: 0.05,
+    reflectivity: 0.85,
+  })
+);
+glassPane.position.set(0, 0, -0.02);
+winGroup.add(glassPane);
+
+// Refined molded wooden window frame, deep sill, and slender French mullions
+for (const [fx, fy, fw, fh, fd, fz] of [
+  [0,  extH / 2 + 0.04, extW + 0.16, 0.11, 0.18, 0.01], // top casing
+  [0, -extH / 2 - 0.04, extW + 0.16, 0.08, 0.20, 0.02], // clean window sill (zero curtain clip)
+  [-extW / 2 - 0.04, 0, 0.10, extH + 0.16, 0.18, 0.01], // left casing
+  [ extW / 2 + 0.04, 0, 0.10, extH + 0.16, 0.18, 0.01], // right casing
+  [0, 0, 0.045, extH, 0.06, 0.0],                       // center vertical mullion
+  [-extW * 0.25, 0, 0.024, extH, 0.04, 0.0],            // sub mullion L
+  [ extW * 0.25, 0, 0.024, extH, 0.04, 0.0],            // sub mullion R
+  [0, 0.04, extW, 0.045, 0.06, 0.0],                    // center horizontal mullion
 ]) {
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.08), matTrim);
-  bar.position.set(fx, fy, 0.03);
-  winGroup.add(bar);
-}
-// Cozy crimson curtains framing window
-for (const cx of [-1.05, 1.05]) {
-  const curt = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 2.35, 10), matRedVelvet);
-  curt.position.set(cx, -0.22, 0.12);
-  curt.scale.set(1.0, 1.0, 0.45);
-  winGroup.add(curt);
-}
-const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.45, 10), matGold);
-rod.rotation.z = Math.PI / 2; rod.position.set(0, 0.96, 0.13); winGroup.add(rod);
-
-// 7. Cozy Cream Fabric Sofa (Left side, facing White-6 & Christmas Tree)
-const sofa = new THREE.Group();
-sofa.position.set(-2.38, 0, 0.45);
-sofa.rotation.y = Math.PI / 2;
-roomGroup.add(sofa);
-
-const sofaMat = new THREE.MeshStandardMaterial({ color: 0xe7dfd5, roughness: 0.9 });
-const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.32, 0.88), sofaMat);
-sofaBase.position.y = 0.24; sofaBase.castShadow = true; sofaBase.receiveShadow = true; sofa.add(sofaBase);
-const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.66, 0.24), sofaMat);
-sofaBack.position.set(0, 0.66, -0.34); sofaBack.castShadow = true; sofa.add(sofaBack);
-for (const ax of [-0.98, 0.98]) {
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.52, 0.9), sofaMat);
-  arm.position.set(ax, 0.44, 0); arm.castShadow = true; sofa.add(arm);
-}
-for (const cx of [-0.54, 0.54]) {
-  const cush = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.16, 0.72), new THREE.MeshStandardMaterial({ color: 0xf3ece3, roughness: 0.92 }));
-  cush.position.set(cx, 0.44, 0.05); cush.castShadow = true; cush.receiveShadow = true; sofa.add(cush);
-}
-// Festive Throw Pillows
-const pillow1 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.14), new THREE.MeshStandardMaterial({ map: plaidTex, roughness: 0.88 }));
-pillow1.position.set(-0.68, 0.68, -0.12); pillow1.rotation.set(-0.22, 0.2, 0.08); sofa.add(pillow1);
-const pillow2 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.14), matRedVelvet);
-pillow2.position.set(0.66, 0.68, -0.12); pillow2.rotation.set(-0.22, -0.22, -0.06); sofa.add(pillow2);
-const pillow3 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.13), matPineLight);
-pillow3.position.set(0.32, 0.66, -0.15); pillow3.rotation.set(-0.18, -0.1, 0.05); sofa.add(pillow3);
-
-// 8. Glowing Retro Christmas Jukebox (Back-Left beside Fireplace!)
-const jukebox = new THREE.Group();
-jukebox.position.set(-1.95, 0, -2.02);
-jukebox.rotation.y = 0.42;
-roomGroup.add(jukebox);
-
-const jbWood = new THREE.MeshStandardMaterial({ color: 0x5c2614, roughness: 0.36, metalness: 0.12 });
-const jbChrome = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.18, metalness: 0.92 });
-const jbNeonGold = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.7, roughness: 0.2 });
-const jbNeonRed = new THREE.MeshStandardMaterial({ color: 0xfca5a5, emissive: 0xef4444, emissiveIntensity: 1.5, roughness: 0.2 });
-const jbNeonGreen = new THREE.MeshStandardMaterial({ color: 0x86efac, emissive: 0x22c55e, emissiveIntensity: 1.2, roughness: 0.2 });
-
-// Main mahogany cabinet + rounded arch top
-const jbBody = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.05, 0.52), jbWood);
-jbBody.position.y = 0.525; jbBody.castShadow = true; jbBody.receiveShadow = true; jukebox.add(jbBody);
-const jbArch = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.52, 24, 1, false, 0, Math.PI), jbWood);
-jbArch.rotation.z = Math.PI / 2; jbArch.rotation.y = Math.PI / 2;
-jbArch.position.y = 1.05; jbArch.castShadow = true; jukebox.add(jbArch);
-
-// Outer glowing golden & crimson neon arch tubes
-const jbArchTubeOuter = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.026, 10, 28, Math.PI), jbNeonGold);
-jbArchTubeOuter.position.set(0, 1.05, 0.265); jukebox.add(jbArchTubeOuter);
-const jbArchTubeInner = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.02, 10, 24, Math.PI), jbNeonRed);
-jbArchTubeInner.position.set(0, 1.05, 0.27); jukebox.add(jbArchTubeInner);
-
-// Side vertical neon pillars
-for (const sx of [-0.35, 0.35]) {
-  const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.96, 10), jbNeonGold);
-  pil.position.set(sx, 0.56, 0.265); jukebox.add(pil);
-  const pil2 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.92, 10), jbNeonGreen);
-  pil2.position.set(sx * 0.84, 0.56, 0.268); jukebox.add(pil2);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, fd), matTrim);
+  m.position.set(fx, fy, fz);
+  m.castShadow = true; m.receiveShadow = true;
+  winGroup.add(m);
 }
 
-// Illuminated song window + spinning vinyl record!
-const jbWindow = new THREE.Mesh(
-  new THREE.CircleGeometry(0.24, 24, 0, Math.PI),
-  new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde68a, emissiveIntensity: 0.75, roughness: 0.2 })
+// Pleated Velvet Window Curtains with Brass Rod & Finials (smoothly sculpted waves, NOT plain cylinders!)
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, extW + 0.96, 16), matBrass);
+rod.rotation.z = Math.PI / 2; rod.position.set(0, extH / 2 + 0.2, 0.22); winGroup.add(rod);
+for (const fx of [-(extW / 2 + 0.49), extW / 2 + 0.49]) {
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 14), matBrass);
+  finial.position.set(fx, extH / 2 + 0.2, 0.22); winGroup.add(finial);
+}
+function makePleatedCurtain(sideSign) {
+  const geo = new THREE.PlaneGeometry(0.46, 2.55, 22, 24);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    const tY = (y + 1.275) / 2.55; // 0 bottom .. 1 top
+    const pleat = Math.sin((x / 0.46) * Math.PI * 7.0) * 0.042 * (1.1 - tY * 0.25);
+    // Gentle tieback gather near lower-middle
+    const pinch = Math.exp(-Math.pow((tY - 0.36) * 4.5, 2)) * 0.11 * sideSign;
+    pos.setX(i, x + pinch * (1 - Math.abs(x) / 0.25));
+    pos.setZ(i, pleat);
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, matVelvetDrape);
+  mesh.position.set(sideSign * (extW / 2 + 0.23), -0.32, 0.23);
+  mesh.castShadow = true;
+  winGroup.add(mesh);
+}
+makePleatedCurtain(-1);
+makePleatedCurtain(1);
+
+// STRICTLY EXTERIOR 3D SNOW SYSTEM (100% OUTSIDE THE WINDOW GLASS — NEVER INDOORS!)
+const extSnowCount = 240;
+const extSnowPos = new Float32Array(extSnowCount * 3);
+const extSnowSpd = new Float32Array(extSnowCount);
+const extSnowPh = new Float32Array(extSnowCount);
+for (let i = 0; i < extSnowCount; i++) {
+  extSnowPos[i * 3]     = (Math.random() - 0.5) * (extW - 0.12);
+  extSnowPos[i * 3 + 1] = (Math.random() - 0.5) * (extH - 0.12);
+  extSnowPos[i * 3 + 2] = -0.14 - Math.random() * (extD - 0.22); // strictly behind glass (-0.14 .. -1.27)
+  extSnowSpd[i] = 0.22 + Math.random() * 0.28;
+  extSnowPh[i] = Math.random() * Math.PI * 2;
+}
+const extSnowGeo = new THREE.BufferGeometry();
+extSnowGeo.setAttribute('position', new THREE.BufferAttribute(extSnowPos, 3));
+const extSnowMat = new THREE.PointsMaterial({
+  size: 0.042,
+  map: makeSoftGlowSpriteTexture('rgba(255,255,255,1)', 'rgba(220,238,255,0.65)'),
+  transparent: true,
+  opacity: 0.92,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+});
+const extSnowPoints = new THREE.Points(extSnowGeo, extSnowMat);
+winGroup.add(extSnowPoints);
+
+// 5. Brass Architectural Wall Sconces on Back Wall (flanking the fireplace nicely!)
+const sconceGlowTex = makeSoftGlowSpriteTexture('rgba(255,246,214,1)', 'rgba(255,190,95,0.45)');
+for (const sx of [-1.42, 0.72]) {
+  const sc = new THREE.Group();
+  sc.position.set(sx, 2.08, -2.76);
+  const backplate = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 18), matBrass);
+  backplate.rotation.x = Math.PI / 2; sc.add(backplate);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.14, 10), matBrass);
+  arm.rotation.x = Math.PI / 2; arm.position.z = 0.07; sc.add(arm);
+  const shade = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055, 0.088, 0.16, 18, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0xfff6e5, emissive: 0xffc978, emissiveIntensity: 0.85, roughness: 0.6, side: THREE.DoubleSide })
+  );
+  shade.position.set(0, 0.09, 0.12); sc.add(shade);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: sconceGlowTex, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.position.set(0, 0.09, 0.12); halo.scale.set(0.45, 0.45, 1); sc.add(halo);
+  roomGroup.add(sc);
+}
+
+// 6. Heirloom Woven Persian Christmas Rug with Fringed Tassels (cleanly separated from train track!)
+const rugGroup = new THREE.Group();
+rugGroup.position.set(-0.34, 0.012, 0.56);
+roomGroup.add(rugGroup);
+const rugMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(2.56, 0.022, 1.92),
+  new THREE.MeshStandardMaterial({
+    map: rugMaps.map,
+    bumpMap: rugMaps.bumpMap,
+    bumpScale: 0.014,
+    roughness: 0.94,
+    metalness: 0.0,
+  })
 );
-jbWindow.position.set(0, 1.04, 0.265); jukebox.add(jbWindow);
+rugMesh.receiveShadow = true;
+rugGroup.add(rugMesh);
 
-const vinylGroup = new THREE.Group();
-vinylGroup.position.set(0, 1.13, 0.275);
-const vinylDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.012, 24), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25, metalness: 0.5 }));
-vinylDisc.rotation.x = Math.PI / 2; vinylGroup.add(vinylDisc);
-const vinylLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.014, 16), matRedVelvet);
-vinylLabel.rotation.x = Math.PI / 2; vinylGroup.add(vinylLabel);
-const vinylStripe = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.01, 0.016), matGold);
-vinylStripe.position.x = 0.04; vinylGroup.add(vinylStripe);
-jukebox.add(vinylGroup);
-
-// Chrome grille + song button panel
-const jbPanel = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.22, 0.04), new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfbbf24, emissiveIntensity: 0.55 }));
-jbPanel.position.set(0, 0.88, 0.26); jukebox.add(jbPanel);
-const jbGrilleBg = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.54, 0.03), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.7 }));
-jbGrilleBg.position.set(0, 0.42, 0.26); jukebox.add(jbGrilleBg);
-for (let i = 0; i < 6; i++) {
-  const slat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.022, 0.045), jbChrome);
-  slat.position.set(0, 0.22 + i * 0.082, 0.268);
-  jukebox.add(slat);
+// Subtle woven cream fringe along left & right ends of rug
+const fringeMat = new THREE.MeshStandardMaterial({ color: 0xe6dac4, roughness: 0.95 });
+for (const side of [-1, 1]) {
+  for (let i = 0; i < 34; i++) {
+    const fz = -0.92 + (i / 33) * 1.84;
+    const tassel = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.006, 0.014), fringeMat);
+    tassel.position.set(side * 1.31, -0.006, fz);
+    tassel.receiveShadow = true;
+    rugGroup.add(tassel);
+  }
 }
-const jbLight = new THREE.PointLight(0xffb74d, 1.55, 4.2, 1.6);
-jbLight.position.set(0, 1.15, 0.52);
-jukebox.add(jbLight);
 
-// 8b. Animated 3D Christmas Steam Train orbiting the Christmas Tree!
-const trainOrbitCenter = new THREE.Vector3(1.88, 0, -1.42);
-const trainRadius = 1.18;
+// ==================== Realistic Volumetric GLSL Fireplace Fire + Embers + Rising Sparks ====================
+const fireGroup = new THREE.Group();
+// Positioned dead-center over the birch firewood logs inside fireplace.glb!
+fireGroup.position.set(-0.31, 0.34, -2.26);
+roomGroup.add(fireGroup);
+
+const fireVertShader = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const fireFragShader = `
+  uniform float uTime;
+  uniform float uSeed;
+  varying vec2 vUv;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+    for (int i = 0; i < 5; i++) {
+      v += a * noise(p);
+      p = rot * p * 2.05;
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    vec2 uv = vUv;
+    float t = uTime * 2.35 + uSeed * 7.13;
+
+    // Rising turbulent advection
+    float sway = (fbm(vec2(uv.y * 2.2 - t * 0.7, uSeed)) - 0.5) * 0.28 * uv.y;
+    vec2 q = vec2(uv.x - 0.5 + sway, uv.y);
+
+    // Multi-tongue tapered flame envelope
+    float n1 = fbm(vec2(q.x * 4.5 + uSeed, q.y * 3.8 - t * 1.15));
+    float n2 = fbm(vec2(q.x * 8.5 - uSeed, q.y * 7.0 - t * 1.95));
+    float turb = n1 * 0.68 + n2 * 0.32;
+
+    float width = mix(0.42, 0.06, pow(uv.y, 0.85));
+    float radial = 1.0 - smoothstep(0.0, width, abs(q.x));
+    float vert = smoothstep(0.0, 0.14, uv.y) * (1.0 - smoothstep(0.32, 0.96, uv.y));
+
+    float intensity = radial * vert * (0.55 + turb * 1.25) - uv.y * 0.24;
+    intensity = clamp(intensity, 0.0, 1.0);
+
+    // Blackbody temperature fire color ramp
+    vec3 colDarkRed = vec3(0.75, 0.09, 0.01);
+    vec3 colOrange  = vec3(1.00, 0.38, 0.03);
+    vec3 colGold    = vec3(1.00, 0.78, 0.18);
+    vec3 colWhite   = vec3(1.00, 0.97, 0.82);
+
+    vec3 col = mix(colDarkRed, colOrange, smoothstep(0.06, 0.32, intensity));
+    col = mix(col, colGold, smoothstep(0.32, 0.64, intensity));
+    col = mix(col, colWhite, smoothstep(0.68, 0.92, intensity));
+
+    float alpha = smoothstep(0.07, 0.42, intensity) * (1.0 - smoothstep(0.82, 1.0, uv.y));
+    gl_FragColor = vec4(col * 1.08, alpha * 0.86);
+  }
+`;
+
+const fireUniformsList = [];
+const flameSpecs = [
+  { x:  0.00, y: 0.16, z:  0.00, w: 0.52, h: 0.50, ry:  0.00, seed: 1.1 },
+  { x: -0.07, y: 0.14, z:  0.03, w: 0.40, h: 0.42, ry:  0.48, seed: 2.7 },
+  { x:  0.08, y: 0.14, z:  0.02, w: 0.38, h: 0.40, ry: -0.52, seed: 4.3 },
+  { x:  0.00, y: 0.15, z: -0.03, w: 0.44, h: 0.45, ry:  1.15, seed: 6.1 },
+];
+for (const sp of flameSpecs) {
+  const u = { uTime: { value: 0 }, uSeed: { value: sp.seed } };
+  fireUniformsList.push(u);
+  const fMat = new THREE.ShaderMaterial({
+    vertexShader: fireVertShader,
+    fragmentShader: fireFragShader,
+    uniforms: u,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(sp.w, sp.h), fMat);
+  card.position.set(sp.x, sp.y, sp.z);
+  card.rotation.y = sp.ry;
+  fireGroup.add(card);
+}
+
+// Pulsing glowing charcoal ember bed beneath the logs
+const emberUniforms = { uTime: { value: 0 } };
+const emberMat = new THREE.ShaderMaterial({
+  vertexShader: fireVertShader,
+  fragmentShader: `
+    uniform float uTime;
+    varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(41.1, 289.7))) * 43758.5453); }
+    float noise(vec2 p){
+      vec2 i=floor(p), f=fract(p), u=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);
+    }
+    void main() {
+      vec2 p = vUv - 0.5;
+      float d = length(p * vec2(1.15, 1.7));
+      float mask = 1.0 - smoothstep(0.18, 0.52, d);
+      float n = noise(vUv * 14.0 + vec2(uTime * 0.25, -uTime * 0.18));
+      float pulse = 0.65 + 0.35 * sin(uTime * 3.2 + n * 6.28);
+      vec3 col = mix(vec3(0.45, 0.04, 0.0), vec3(1.0, 0.42, 0.04), n * pulse);
+      col += vec3(1.0, 0.85, 0.35) * smoothstep(0.72, 0.96, n * pulse) * 0.6;
+      gl_FragColor = vec4(col * 1.4, mask * 0.9);
+    }
+  `,
+  uniforms: emberUniforms,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+});
+const emberPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.36), emberMat);
+emberPlane.rotation.x = -Math.PI / 2;
+emberPlane.position.set(0, -0.05, 0.02);
+fireGroup.add(emberPlane);
+
+// Rising glowing micro-sparks strictly inside the firebox opening
+const sparkCount = 28;
+const sparkPos = new Float32Array(sparkCount * 3);
+const sparkAge = new Float32Array(sparkCount);
+for (let i = 0; i < sparkCount; i++) {
+  sparkAge[i] = Math.random();
+  sparkPos[i * 3] = (Math.random() - 0.5) * 0.36;
+  sparkPos[i * 3 + 1] = sparkAge[i] * 0.46;
+  sparkPos[i * 3 + 2] = (Math.random() - 0.5) * 0.16;
+}
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+const sparkMat = new THREE.PointsMaterial({
+  size: 0.024,
+  map: makeSoftGlowSpriteTexture('rgba(255,245,200,1)', 'rgba(255,120,20,0.7)'),
+  transparent: true,
+  opacity: 0.95,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+});
+const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+fireGroup.add(sparkPoints);
+
+// ==================== Refined Model Railway Track & Animated Train Holder ====================
+const trainOrbitCenter = new THREE.Vector3(2.14, 0, -1.48);
+const trainRadius = 1.15;
 const trackGroup = new THREE.Group();
 trackGroup.position.copy(trainOrbitCenter);
 roomGroup.add(trackGroup);
 
-const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.88 });
-const tieMat = new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.82 });
-const outerRail = new THREE.Mesh(new THREE.TorusGeometry(trainRadius + 0.055, 0.009, 8, 72), railMat);
-outerRail.rotation.x = Math.PI / 2; outerRail.position.y = 0.022; trackGroup.add(outerRail);
-const innerRail = new THREE.Mesh(new THREE.TorusGeometry(trainRadius - 0.055, 0.009, 8, 72), railMat);
-innerRail.rotation.x = Math.PI / 2; innerRail.position.y = 0.022; trackGroup.add(innerRail);
-for (let i = 0; i < 42; i++) {
-  const a = (i / 42) * Math.PI * 2;
-  const tie = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.014, 0.032), tieMat);
-  tie.position.set(Math.cos(a) * trainRadius, 0.01, Math.sin(a) * trainRadius);
+const steelRailMat = new THREE.MeshStandardMaterial({ color: 0xd4dbe3, roughness: 0.22, metalness: 0.92 });
+const sleeperMat = new THREE.MeshStandardMaterial({ color: 0x3f2414, roughness: 0.78 });
+const gravelRing = new THREE.Mesh(
+  new THREE.RingGeometry(trainRadius - 0.11, trainRadius + 0.11, 80),
+  new THREE.MeshStandardMaterial({ color: 0x2c221b, roughness: 0.96, side: THREE.DoubleSide })
+);
+gravelRing.rotation.x = -Math.PI / 2;
+gravelRing.position.y = 0.003;
+gravelRing.receiveShadow = true;
+trackGroup.add(gravelRing);
+
+const outerRail = new THREE.Mesh(new THREE.TorusGeometry(trainRadius + 0.048, 0.0065, 10, 96), steelRailMat);
+outerRail.rotation.x = Math.PI / 2; outerRail.position.y = 0.017; trackGroup.add(outerRail);
+const innerRail = new THREE.Mesh(new THREE.TorusGeometry(trainRadius - 0.048, 0.0065, 10, 96), steelRailMat);
+innerRail.rotation.x = Math.PI / 2; innerRail.position.y = 0.017; trackGroup.add(innerRail);
+
+for (let i = 0; i < 64; i++) {
+  const a = (i / 64) * Math.PI * 2;
+  const tie = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.011, 0.022), sleeperMat);
+  tie.position.set(Math.cos(a) * trainRadius, 0.007, Math.sin(a) * trainRadius);
   tie.rotation.y = -a;
   tie.receiveShadow = true;
   trackGroup.add(tie);
 }
 
-// Build Vintage Red & Gold Steam Locomotive
-const trainWheels = [];
-function addWheels(car, zPositions) {
-  const wMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.85 });
-  for (const wz of zPositions) {
-    for (const wx of [-0.072, 0.072]) {
-      const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.016, 14), wMat);
-      wh.rotation.z = Math.PI / 2;
-      wh.position.set(wx, 0.042, wz);
-      car.add(wh);
-      trainWheels.push(wh);
-    }
-  }
-}
+// Train holders populated by sculpted GLB models (train_loco.glb + train_car.glb)
+const locoHolder = new THREE.Group();
+const carHolder = new THREE.Group();
+trackGroup.add(locoHolder);
+trackGroup.add(carHolder);
 
-const loco = new THREE.Group();
-const trRed = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.35, metalness: 0.2 });
-const trBlack = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.4 });
-const trGreen = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.42 });
+const locoHeadLight = new THREE.PointLight(0xffe7a8, 1.15, 2.1, 1.7);
+locoHeadLight.position.set(0, 0.14, 0.26);
+locoHolder.add(locoHeadLight);
 
-const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.035, 0.36), trBlack);
-chassis.position.set(0, 0.06, 0); chassis.castShadow = true; loco.add(chassis);
-const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.22, 16), trRed);
-boiler.rotation.x = Math.PI / 2; boiler.position.set(0, 0.13, 0.055); boiler.castShadow = true; loco.add(boiler);
-const boilerRing = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.008, 8, 18), matGold);
-boilerRing.position.set(0, 0.13, 0.155); loco.add(boilerRing);
-const cab = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.16, 0.13), trRed);
-cab.position.set(0, 0.155, -0.105); cab.castShadow = true; loco.add(cab);
-const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.022, 0.155), trBlack);
-cabRoof.position.set(0, 0.242, -0.105); loco.add(cabRoof);
-const cabWin = new THREE.Mesh(new THREE.BoxGeometry(0.152, 0.062, 0.068), jbNeonGold);
-cabWin.position.set(0, 0.172, -0.105); loco.add(cabWin);
-const chimneyPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.018, 0.10, 12), matGold);
-chimneyPipe.position.set(0, 0.215, 0.125); loco.add(chimneyPipe);
-const cowcatcher = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.08, 4), matGold);
-cowcatcher.rotation.x = Math.PI / 2; cowcatcher.rotation.y = Math.PI / 4;
-cowcatcher.position.set(0, 0.065, 0.205); loco.add(cowcatcher);
-const headLamp = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
-headLamp.position.set(0, 0.138, 0.172); loco.add(headLamp);
-const headLight = new THREE.PointLight(0xffe8a3, 0.9, 1.8, 1.8);
-headLight.position.set(0, 0.14, 0.26); loco.add(headLight);
-addWheels(loco, [-0.11, 0.01, 0.11]);
-trackGroup.add(loco);
-
-// 2 Festive Carriages carrying presents & mini pine tree
-function makeCarriage(bodyMat, cargoFn) {
-  const car = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.032, 0.26), trBlack);
-  base.position.y = 0.058; car.add(base);
-  const bed = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.075, 0.24), bodyMat);
-  bed.position.y = 0.105; bed.castShadow = true; car.add(bed);
-  const trim = new THREE.Mesh(new THREE.BoxGeometry(0.146, 0.014, 0.246), matGold);
-  trim.position.y = 0.142; car.add(trim);
-  cargoFn(car);
-  addWheels(car, [-0.075, 0.075]);
-  trackGroup.add(car);
-  return car;
-}
-const car1 = makeCarriage(trGreen, (c) => {
-  const g1 = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.08, 0.085), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }));
-  g1.position.set(-0.01, 0.18, 0.045); c.add(g1);
-  const g2 = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.095, 0.075), matGold);
-  g2.position.set(0.012, 0.185, -0.055); g2.rotation.y = 0.3; c.add(g2);
-});
-const car2 = makeCarriage(trRed, (c) => {
-  const miniTree = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.15, 10), matPineLight);
-  miniTree.position.set(0, 0.21, 0.02); c.add(miniTree);
-  const g3 = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, 0.075), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45 }));
-  g3.position.set(0, 0.172, -0.068); c.add(g3);
-});
-
-// Animated Steam Puffs rising from locomotive chimney
-const steamPuffs = [];
-const steamMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.55 });
-for (let i = 0; i < 10; i++) {
-  const puff = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), steamMat.clone());
-  puff.userData = { age: i / 10 };
-  trackGroup.add(puff);
-  steamPuffs.push(puff);
+// Soft wispy steam sprites (NOT solid plastic balls!)
+const steamTex = makeSoftGlowSpriteTexture('rgba(245,248,255,0.68)', 'rgba(225,235,248,0.22)');
+const steamSprites = [];
+for (let i = 0; i < 14; i++) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: steamTex,
+    transparent: true,
+    opacity: 0.4,
+    depthWrite: false,
+  }));
+  sp.userData = { age: i / 14, drift: (Math.random() - 0.5) * 0.04 };
+  trackGroup.add(sp);
+  steamSprites.push(sp);
 }
 
 let trainRunning = true;
-let trainAngle = 0.9;
+let trainAngle = 0.72;
 function updateTrain(dt) {
   if (trainRunning) {
-    trainAngle -= dt * 0.42;
-    for (const w of trainWheels) w.rotation.x += dt * 4.5;
+    trainAngle -= dt * 0.36;
   }
-  const spacing = 0.32 / trainRadius;
-  const cars = [loco, car1, car2];
-  cars.forEach((car, idx) => {
+  const spacing = 0.45 / trainRadius;
+  const units = [locoHolder, carHolder];
+  units.forEach((u, idx) => {
     const a = trainAngle + idx * spacing;
-    car.position.set(Math.cos(a) * trainRadius, 0.015, Math.sin(a) * trainRadius);
-    // Tangent along clockwise decreasing angle: (-sin(a), cos(a)) -> look forward along +Z
-    car.rotation.y = Math.atan2(Math.sin(a), -Math.cos(a));
+    u.position.set(Math.cos(a) * trainRadius, 0.018, Math.sin(a) * trainRadius);
+    // Tangent along clockwise decreasing angle: dx = sin(a), dz = -cos(a) -> forward is +Z
+    u.rotation.y = Math.atan2(Math.sin(a), -Math.cos(a));
   });
 
-  // Update rising steam puffs from locomotive chimney world-in-trackGroup pos
-  const chimLocal = new THREE.Vector3(0, 0.27, 0.125).applyAxisAngle(new THREE.Vector3(0, 1, 0), loco.rotation.y).add(loco.position);
-  for (const puff of steamPuffs) {
-    puff.userData.age += dt * (trainRunning ? 0.85 : 0.35);
-    if (puff.userData.age >= 1.0) {
-      puff.userData.age = 0;
-      puff.position.copy(chimLocal);
+  // Wispy steam rising from locomotive front stack
+  const stackPos = new THREE.Vector3(0, 0.25, 0.11).applyAxisAngle(new THREE.Vector3(0, 1, 0), locoHolder.rotation.y).add(locoHolder.position);
+  for (const sp of steamSprites) {
+    sp.userData.age += dt * (trainRunning ? 0.65 : 0.25);
+    if (sp.userData.age >= 1.0) {
+      sp.userData.age = 0;
+      sp.position.copy(stackPos);
     } else {
-      puff.position.y += dt * 0.26;
-      puff.position.x += (Math.sin(puff.userData.age * 8) * 0.02) * dt;
+      sp.position.y += dt * 0.24;
+      sp.position.x += sp.userData.drift * dt;
     }
-    const u = puff.userData.age;
-    const sc = 0.6 + u * 2.4;
-    puff.scale.setScalar(sc);
-    puff.material.opacity = (1 - u) * 0.48;
+    const u = sp.userData.age;
+    const sc = 0.055 + u * 0.16;
+    sp.scale.set(sc, sc, 1);
+    sp.material.opacity = Math.sin(u * Math.PI) * 0.34;
   }
 }
 updateTrain(0.016);
 
-// ==================== Built-In Web Audio Christmas Music Box for Jukebox! ====================
-let audioCtx = null;
-let musicPlaying = false;
-let musicTimer = null;
-let noteCursor = 0;
+// ==================== Soft Fairy Light Bokeh Sprites on the Sculpted Christmas Tree ====================
+const treeTwinkleSprites = [];
+const fairyGroup = new THREE.Group();
+fairyGroup.position.set(2.14, 0, -1.48);
+roomGroup.add(fairyGroup);
+const fairyTex = makeSoftGlowSpriteTexture('rgba(255,252,232,1)', 'rgba(255,198,88,0.55)');
+const fairyColors = [0xfff3b0, 0xffd166, 0xffb703, 0xffe5b4, 0xffc8dd];
+for (let i = 0; i < 64; i++) {
+  const u = i / 64;
+  const y = 0.56 + u * 1.72;
+  const r = (1.0 - u) * 0.62 + 0.08;
+  const ang = i * 2.39996;
+  const col = new THREE.Color(fairyColors[i % fairyColors.length]);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: fairyTex,
+    color: col,
+    transparent: true,
+    opacity: 0.85,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  }));
+  s.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+  const baseSc = 0.085 + (i % 3) * 0.02;
+  s.scale.set(baseSc, baseSc, 1);
+  s.userData = { phase: i * 0.77, baseSc };
+  fairyGroup.add(s);
+  treeTwinkleSprites.push(s);
+}
+// Warm golden halo on the sculpted tree star topper
+const starHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: fairyTex,
+  color: 0xffdf7a,
+  transparent: true,
+  opacity: 0.72,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+}));
+starHalo.position.set(0, 2.46, 0);
+starHalo.scale.set(0.48, 0.48, 1);
+fairyGroup.add(starHalo);
 
-// Classic festive melodies (MIDI note, duration in beats): Jingle Bells + We Wish You a Merry Christmas
-const MELODY = [
-  // Jingle Bells chorus
-  [64,1],[64,1],[64,2], [64,1],[64,1],[64,2], [64,1],[67,1],[60,1.5],[62,0.5],[64,4],
-  [65,1],[65,1],[65,1.5],[65,0.5], [65,1],[64,1],[64,1],[64,0.5],[64,0.5], [64,1],[62,1],[62,1],[64,1], [62,2],[67,2],
-  [64,1],[64,1],[64,2], [64,1],[64,1],[64,2], [64,1],[67,1],[60,1.5],[62,0.5],[64,4],
-  [65,1],[65,1],[65,1.5],[65,0.5], [65,1],[64,1],[64,1],[64,0.5],[64,0.5], [67,1],[67,1],[65,1],[62,1], [60,4],
-  // We Wish You a Merry Christmas
-  [62,1],[67,1],[67,0.5],[69,0.5],[67,0.5],[66,0.5],[64,1],[64,1],[64,1],
-  [69,1],[69,0.5],[71,0.5],[69,0.5],[67,0.5],[66,1],[62,1],[62,1],
-  [71,1],[71,0.5],[72,0.5],[71,0.5],[69,0.5],[67,1],[64,1],[62,0.5],[62,0.5],[64,1],[69,1],[66,1],[67,3],
+// ==================== Warm Cozy Multi-Layer Christmas Lighting ====================
+const hemiLight = new THREE.HemisphereLight(0xfff1dc, 0x261712, 0.68);
+scene.add(hemiLight);
+
+// Soft warm overhead room fill so White-6 & sculpted props show crisp PBR normal relief
+const mainWarmLight = new THREE.DirectionalLight(0xfff4e0, 1.32);
+mainWarmLight.position.set(2.8, 4.9, 3.8);
+mainWarmLight.castShadow = true;
+mainWarmLight.shadow.mapSize.set(2048, 2048);
+mainWarmLight.shadow.camera.near = 0.5;
+mainWarmLight.shadow.camera.far = 15;
+mainWarmLight.shadow.camera.left = -4.4;
+mainWarmLight.shadow.camera.right = 4.4;
+mainWarmLight.shadow.camera.top = 4.4;
+mainWarmLight.shadow.camera.bottom = -4.4;
+mainWarmLight.shadow.bias = -0.0004;
+scene.add(mainWarmLight);
+
+// Dynamic Flickering Fireplace Hearth Light
+const fireLight = new THREE.PointLight(0xff7422, 3.8, 7.2, 1.45);
+fireLight.position.set(-0.35, 0.55, -1.78);
+fireLight.castShadow = true;
+fireLight.shadow.mapSize.set(512, 512);
+scene.add(fireLight);
+
+// Secondary soft ember bounce near the rug & White-6
+const fireBounce = new THREE.PointLight(0xff944d, 1.15, 4.2, 1.8);
+fireBounce.position.set(-0.22, 0.35, -0.85);
+scene.add(fireBounce);
+
+// Christmas Tree Warm Golden Glow
+const treeLight = new THREE.PointLight(0xffcf6b, 2.35, 5.8, 1.55);
+treeLight.position.set(1.68, 1.55, -0.95);
+scene.add(treeLight);
+
+// Retro Jukebox Warm Neon Glow
+const jbLight = new THREE.PointLight(0xffae42, 1.9, 4.5, 1.6);
+jbLight.position.set(-1.92, 1.05, -1.78);
+scene.add(jbLight);
+
+// Cool winter moonlight entering softly through the left window!
+const moonRim = new THREE.SpotLight(0x9ec5fe, 2.2, 8.5, Math.PI / 3.2, 0.65, 1.4);
+moonRim.position.set(-4.25, 2.35, -0.10);
+moonRim.target.position.set(0.2, 0.25, 0.25);
+scene.add(moonRim);
+scene.add(moonRim.target);
+
+// ==================== Multi-Song Full Christmas Jukebox Web Audio Engine (6 Complete Classics!) ====================
+// Each song: { title, bpm, events: [ [beatStart, midi, durBeats, vel, voice('mel'|'chd'|'bas')], ... ] }
+function compileSong(title, bpm, melodyPairs, bassChordBars, beatsPerBar) {
+  const events = [];
+  let cursor = 0;
+  for (const [m, d] of melodyPairs) {
+    if (m > 0) events.push([cursor, m, d * 0.92, 0.135, 'mel']);
+    cursor += d;
+  }
+  const totalBeats = cursor;
+  // Auto-generate gentle warm music-box / harp chord accompaniment per bar
+  if (bassChordBars && bassChordBars.length) {
+    let b = 0;
+    let idx = 0;
+    while (b < totalBeats - 0.1) {
+      const chord = bassChordBars[idx % bassChordBars.length];
+      if (chord && chord.length) {
+        events.push([b, chord[0], beatsPerBar * 0.9, 0.065, 'bas']);
+        for (let k = 1; k < chord.length; k++) {
+          const offset = (k - 1) * (beatsPerBar / Math.max(3, chord.length));
+          if (b + offset < totalBeats) {
+            events.push([b + offset, chord[k], 1.4, 0.042, 'chd']);
+          }
+        }
+      }
+      b += beatsPerBar;
+      idx++;
+    }
+  }
+  events.sort((a, b) => a[0] - b[0]);
+  return { title, bpm, totalBeats, events };
+}
+
+// MIDI helper: C4=60, D4=62, E4=64, F4=65, F#4=66, G4=67, A4=69, Bb4=70, B4=71, C5=72, D5=74, E5=76, F5=77, G5=79
+const C_CH  = [48, 60, 64, 67];
+const F_CH  = [41, 57, 60, 65];
+const G_CH  = [43, 59, 62, 67];
+const G7_CH = [43, 59, 65, 67];
+const D7_CH = [50, 60, 66, 69];
+const Am_CH = [45, 57, 60, 64];
+const Dm_CH = [50, 57, 62, 65];
+const Em_CH = [40, 55, 59, 64];
+
+const PLAYLIST = [
+  // 1. Jingle Bells (Full Verse + Full Chorus!)
+  compileSong('Jingle Bells', 136, [
+    // Verse: Dashing through the snow...
+    [55,1],[64,1],[62,1],[60,1], [55,3],[55,0.5],[55,0.5],
+    [55,1],[64,1],[62,1],[60,1], [57,3],[0,1],
+    [57,1],[65,1],[64,1],[62,1], [59,3],[0,1],
+    [67,1],[67,1],[65,1],[62,1], [64,3],[0,1],
+    [55,1],[64,1],[62,1],[60,1], [55,3],[0,1],
+    [55,1],[64,1],[62,1],[60,1], [57,3],[57,1],
+    [57,1],[65,1],[64,1],[62,1], [67,1],[67,1],[67,1],[67,1],
+    [69,1],[67,1],[65,1],[62,1], [60,3],[0,1],
+    // Chorus: Jingle bells, jingle bells...
+    [64,1],[64,1],[64,2], [64,1],[64,1],[64,2],
+    [64,1],[67,1],[60,1.5],[62,0.5], [64,3.5],[0,0.5],
+    [65,1],[65,1],[65,1.5],[65,0.5], [65,1],[64,1],[64,1],[64,0.5],[64,0.5],
+    [64,1],[62,1],[62,1],[64,1], [62,2],[67,2],
+    [64,1],[64,1],[64,2], [64,1],[64,1],[64,2],
+    [64,1],[67,1],[60,1.5],[62,0.5], [64,3.5],[0,0.5],
+    [65,1],[65,1],[65,1.5],[65,0.5], [65,1],[64,1],[64,1],[64,0.5],[64,0.5],
+    [67,1],[67,1],[65,1],[62,1], [60,4],
+  ], [
+    C_CH, C_CH, C_CH, F_CH, F_CH, G7_CH, G7_CH, C_CH,
+    C_CH, C_CH, C_CH, F_CH, F_CH, G7_CH, G7_CH, C_CH,
+    C_CH, C_CH, C_CH, C_CH, F_CH, C_CH, D7_CH, G7_CH,
+    C_CH, C_CH, C_CH, C_CH, F_CH, C_CH, G7_CH, C_CH
+  ], 4),
+
+  // 2. We Wish You a Merry Christmas (Complete A + B + A!)
+  compileSong('We Wish You a Merry Christmas', 132, [
+    [62,1],
+    [67,1],[67,0.5],[69,0.5],[67,0.5],[66,0.5], [64,1],[64,1],[64,1],
+    [69,1],[69,0.5],[71,0.5],[69,0.5],[67,0.5], [66,1],[62,1],[62,1],
+    [71,1],[71,0.5],[72,0.5],[71,0.5],[69,0.5], [67,1],[64,1],[62,0.5],[62,0.5],
+    [64,1],[69,1],[66,1], [67,2],[62,1],
+    // Good tidings we bring...
+    [67,1],[67,1],[67,1], [66,2],[66,1],
+    [67,1],[66,1],[64,1], [62,2],[69,1],
+    [71,1],[69,0.5],[69,0.5],[67,0.5],[67,0.5], [74,1],[62,1],[62,0.5],[62,0.5],
+    [64,1],[69,1],[66,1], [67,2],[62,1],
+    // Final reprise
+    [67,1],[67,0.5],[69,0.5],[67,0.5],[66,0.5], [64,1],[64,1],[64,1],
+    [69,1],[69,0.5],[71,0.5],[69,0.5],[67,0.5], [66,1],[62,1],[62,1],
+    [71,1],[71,0.5],[72,0.5],[71,0.5],[69,0.5], [67,1],[64,1],[62,0.5],[62,0.5],
+    [64,1],[69,1],[66,1], [67,3],
+  ], [
+    G_CH, C_CH, D7_CH, G_CH, Em_CH, C_CH, D7_CH, G_CH,
+    G_CH, D7_CH, Em_CH, D7_CH, G_CH, C_CH, D7_CH, G_CH,
+    G_CH, C_CH, D7_CH, G_CH, Em_CH, C_CH, D7_CH, G_CH
+  ], 3),
+
+  // 3. Silent Night (Complete Full Song, Warm 6/8 Lullaby)
+  compileSong('Silent Night (平安夜)', 92, [
+    [67,1.5],[69,0.5],[67,1], [64,3],
+    [67,1.5],[69,0.5],[67,1], [64,3],
+    [74,2],[74,1], [71,3],
+    [72,2],[72,1], [67,3],
+    [69,2],[69,1], [72,1.5],[71,0.5],[69,1],
+    [67,1.5],[69,0.5],[67,1], [64,3],
+    [69,2],[69,1], [72,1.5],[71,0.5],[69,1],
+    [67,1.5],[69,0.5],[67,1], [64,3],
+    [74,2],[74,1], [77,1.5],[74,0.5],[71,1],
+    [72,3], [76,3],
+    [72,1],[67,1],[64,1], [67,1.5],[65,0.5],[62,1],
+    [60,4.5],[0,1.5],
+  ], [
+    C_CH, C_CH, C_CH, C_CH, G7_CH, G7_CH, C_CH, C_CH,
+    F_CH, F_CH, C_CH, C_CH, F_CH, F_CH, C_CH, C_CH,
+    G7_CH, G7_CH, C_CH, Am_CH, C_CH, G7_CH, C_CH, C_CH
+  ], 3),
+
+  // 4. Deck the Halls (Full A-A-B-A)
+  compileSong('Deck the Halls', 134, [
+    [67,1.5],[65,0.5],[64,1],[62,1], [60,1],[62,1],[64,1],[60,1],
+    [62,0.5],[64,0.5],[65,0.5],[62,0.5],[64,1.5],[62,0.5], [60,1],[59,1],[60,2],
+    [67,1.5],[65,0.5],[64,1],[62,1], [60,1],[62,1],[64,1],[60,1],
+    [62,0.5],[64,0.5],[65,0.5],[62,0.5],[64,1.5],[62,0.5], [60,1],[59,1],[60,2],
+    // B section: Don we now our gay apparel...
+    [62,1.5],[64,0.5],[65,1],[62,1], [64,1.5],[65,0.5],[67,1],[62,1],
+    [64,0.5],[66,0.5],[67,1],[69,0.5],[71,0.5],[72,1], [71,1],[69,1],[67,2],
+    // Final A
+    [67,1.5],[65,0.5],[64,1],[62,1], [60,1],[62,1],[64,1],[60,1],
+    [69,0.5],[69,0.5],[69,0.5],[69,0.5],[67,1.5],[65,0.5], [64,1],[62,1],[60,2.5],[0,0.5],
+  ], [
+    C_CH, C_CH, G7_CH, C_CH, C_CH, C_CH, G7_CH, C_CH,
+    G_CH, C_CH, D7_CH, G_CH, C_CH, C_CH, F_CH, C_CH
+  ], 4),
+
+  // 5. Joy to the World (Complete Full Melody!)
+  compileSong('Joy to the World (普世歡騰)', 114, [
+    [72,1],[71,0.75],[69,0.25], [67,1.5],[65,0.5], [64,1],[62,1], [60,1.5],[67,0.5],
+    [69,1.5],[69,0.5], [71,1.5],[71,0.5], [72,2.5],[72,0.5],
+    [72,0.5],[71,0.5],[69,0.5],[67,0.5], [67,0.75],[65,0.25],[64,0.5],[72,0.5],
+    [72,0.5],[71,0.5],[69,0.5],[67,0.5], [67,0.75],[65,0.25],[64,1],
+    [64,0.5],[64,0.5],[64,0.5],[64,0.5], [64,0.5],[65,0.5],[67,1.5],
+    [65,0.25],[64,0.25],[62,0.5],[62,0.5],[62,0.5],[62,0.5], [62,0.5],[64,0.5],[65,1.5],
+    [64,0.25],[62,0.25],[60,0.5],[72,1], [69,0.5],[67,0.75],[65,0.25],[64,0.5],[65,0.5],
+    [64,1],[62,1], [60,3],
+  ], [
+    C_CH, G_CH, C_CH, F_CH, G_CH, C_CH, C_CH, C_CH,
+    C_CH, C_CH, C_CH, G7_CH, C_CH, F_CH, G7_CH, C_CH
+  ], 2),
+
+  // 6. O Christmas Tree (O Tannenbaum — Full 3/4 Waltz!)
+  compileSong('O Christmas Tree (聖誕樹)', 108, [
+    [60,1],
+    [65,0.75],[65,0.25],[65,1],[67,1], [69,0.75],[69,0.25],[69,1.5],[69,0.5],
+    [67,0.5],[69,0.5],[70,1],[64,1], [67,1],[65,1],[60,1],
+    [65,0.75],[65,0.25],[65,1],[67,1], [69,0.75],[69,0.25],[69,1.5],[69,0.5],
+    [67,0.5],[69,0.5],[70,1],[64,1], [67,1],[65,1],[72,0.5],[72,0.5],
+    // Middle section
+    [69,0.5],[74,1.5],[72,0.5],[72,0.5], [70,0.5],[70,1.5],[70,0.5],[70,0.5],
+    [67,0.5],[72,1.5],[70,0.5],[70,0.5], [69,0.5],[69,1.5],[60,1],
+    // Final return
+    [65,0.75],[65,0.25],[65,1],[67,1], [69,0.75],[69,0.25],[69,1.5],[69,0.5],
+    [67,0.5],[69,0.5],[70,1],[64,1], [67,1],[65,2.5],
+  ], [
+    F_CH, F_CH, C_CH, F_CH, F_CH, F_CH, C_CH, F_CH,
+    Dm_CH, G7_CH, C_CH, F_CH, F_CH, F_CH, C_CH, F_CH
+  ], 3),
 ];
 
-function playMusicBoxNote(midi, durSec) {
-  if (!audioCtx) return;
-  const now = audioCtx.currentTime;
+let audioCtx = null;
+let masterBus = null;
+let musicPlaying = false;
+let songIdx = 0;
+let songStartCtxTime = 0;
+let eventCursor = 0;
+let schedulerId = null;
+
+function ensureAudioGraph() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterBus = audioCtx.createGain();
+  masterBus.gain.value = 0.85;
+
+  // Warm living-room lowpass + gentle stereo delay reverb tail
+  const lpf = audioCtx.createBiquadFilter();
+  lpf.type = 'lowpass';
+  lpf.frequency.value = 3800;
+
+  const delay = audioCtx.createDelay(0.5);
+  delay.delayTime.value = 0.24;
+  const fb = audioCtx.createGain();
+  fb.gain.value = 0.26;
+  const wet = audioCtx.createGain();
+  wet.gain.value = 0.28;
+
+  masterBus.connect(lpf);
+  lpf.connect(audioCtx.destination);
+  lpf.connect(delay);
+  delay.connect(fb);
+  fb.connect(delay);
+  delay.connect(wet);
+  wet.connect(audioCtx.destination);
+}
+
+function playWarmNote(when, midi, durSec, vel, voice) {
+  if (!audioCtx || !masterBus) return;
   const freq = 440 * Math.pow(2, (midi - 69) / 12);
+  const g = audioCtx.createGain();
+  const rel = Math.max(durSec * 1.45, voice === 'mel' ? 0.55 : 0.75);
 
   const osc1 = audioCtx.createOscillator();
   const osc2 = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc1.type = 'sine';
-  osc2.type = 'triangle';
-  osc1.frequency.setValueAtTime(freq, now);
-  osc2.frequency.setValueAtTime(freq * 2, now); // bell overtone
-
   const g2 = audioCtx.createGain();
-  g2.gain.setValueAtTime(0.14, now);
+
+  if (voice === 'mel') {
+    // Sparkling warm celesta / music-box bell
+    osc1.type = 'sine';
+    osc2.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, when);
+    osc2.frequency.setValueAtTime(freq * 2.0, when);
+    g2.gain.setValueAtTime(0.16, when);
+  } else if (voice === 'chd') {
+    // Soft felt harp accompaniment
+    osc1.type = 'triangle';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, when);
+    osc2.frequency.setValueAtTime(freq * 2.0, when);
+    g2.gain.setValueAtTime(0.06, when);
+  } else {
+    // Warm upright bass foundation
+    osc1.type = 'sine';
+    osc2.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, when);
+    osc2.frequency.setValueAtTime(freq, when);
+    g2.gain.setValueAtTime(0.12, when);
+  }
+
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(vel, when + 0.016);
+  g.gain.exponentialRampToValueAtTime(0.0006, when + rel);
+
+  osc1.connect(g);
   osc2.connect(g2);
+  g2.connect(g);
+  g.connect(masterBus);
 
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.14, now + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0008, now + Math.max(durSec * 1.6, 0.55));
-
-  osc1.connect(gain);
-  g2.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc1.start(now);
-  osc2.start(now);
-  osc1.stop(now + Math.max(durSec * 1.7, 0.6));
-  osc2.stop(now + Math.max(durSec * 1.7, 0.6));
+  osc1.start(when);
+  osc2.start(when);
+  osc1.stop(when + rel + 0.04);
+  osc2.stop(when + rel + 0.04);
 }
 
-function scheduleNextNote() {
-  if (!musicPlaying) return;
-  const [midi, beats] = MELODY[noteCursor % MELODY.length];
-  noteCursor++;
-  const beatSec = 0.34;
-  playMusicBoxNote(midi, beats * beatSec);
-  musicTimer = setTimeout(scheduleNextNote, beats * beatSec * 1000);
+function updateNowPlayingHud() {
+  const s = PLAYLIST[songIdx];
+  $('nowPlayingText').textContent = `🎵 ${s.title} (${songIdx + 1}/${PLAYLIST.length})`;
+  $('nowPlayingPill').classList.toggle('visible', musicPlaying);
+}
+
+function startSong(idx) {
+  songIdx = ((idx % PLAYLIST.length) + PLAYLIST.length) % PLAYLIST.length;
+  eventCursor = 0;
+  songStartCtxTime = audioCtx.currentTime + 0.08;
+  updateNowPlayingHud();
+}
+
+function pumpMusicScheduler() {
+  if (!musicPlaying || !audioCtx) return;
+  const song = PLAYLIST[songIdx];
+  const secPerBeat = 60 / song.bpm;
+  const horizon = audioCtx.currentTime + 0.25;
+
+  while (eventCursor < song.events.length) {
+    const [bStart, midi, bDur, vel, voice] = song.events[eventCursor];
+    const t = songStartCtxTime + bStart * secPerBeat;
+    if (t > horizon) break;
+    if (t >= audioCtx.currentTime - 0.05) {
+      playWarmNote(t, midi, bDur * secPerBeat, vel, voice);
+    }
+    eventCursor++;
+  }
+
+  // Seamlessly rotate to the next full Christmas classic after a cozy 1.4s pause!
+  const songEndTime = songStartCtxTime + song.totalBeats * secPerBeat + 1.4;
+  if (audioCtx.currentTime >= songEndTime) {
+    startSong(songIdx + 1);
+  }
 }
 
 function toggleJukeboxMusic() {
   musicPlaying = !musicPlaying;
   if (musicPlaying) {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    ensureAudioGraph();
     if (audioCtx.state === 'suspended') audioCtx.resume();
+    startSong(songIdx);
+    clearInterval(schedulerId);
+    schedulerId = setInterval(pumpMusicScheduler, 70);
+    pumpMusicScheduler();
     $('btnMusic').textContent = '🎵 點唱機：播';
     $('btnMusic').classList.add('active');
-    scheduleNextNote();
   } else {
-    clearTimeout(musicTimer);
+    clearInterval(schedulerId);
     $('btnMusic').textContent = '🎵 點唱機：關';
     $('btnMusic').classList.remove('active');
+    updateNowPlayingHud();
   }
 }
 
 $('btnMusic').addEventListener('click', toggleJukeboxMusic);
+$('btnNextSong').addEventListener('click', () => {
+  if (!musicPlaying) {
+    toggleJukeboxMusic();
+    return;
+  }
+  startSong(songIdx + 1);
+  pumpMusicScheduler();
+});
 $('btnTrain').addEventListener('click', () => {
   trainRunning = !trainRunning;
   $('btnTrain').classList.toggle('active', trainRunning);
 });
 
-// 9. Small Festive Hot Cocoa Tray Table (Front-Left)
-const cocoaTable = new THREE.Group();
-cocoaTable.position.set(-1.32, 0, 1.32);
-roomGroup.add(cocoaTable);
-const ctTop = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 24), matDarkWood);
-ctTop.position.y = 0.4; ctTop.castShadow = true; ctTop.receiveShadow = true; cocoaTable.add(ctTop);
-for (let i = 0; i < 3; i++) {
-  const a = (i / 3) * Math.PI * 2;
-  const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.4, 8), matDarkWood);
-  lg.position.set(Math.cos(a) * 0.22, 0.2, Math.sin(a) * 0.22);
-  cocoaTable.add(lg);
-}
-const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.1, 16), matRedVelvet);
-mug.position.set(-0.08, 0.47, 0.02); cocoaTable.add(mug);
-const cocoa = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.01, 16), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.3 }));
-cocoa.position.set(-0.08, 0.518, 0.02); cocoaTable.add(cocoa);
-const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.018, 18), matTrim);
-plate.position.set(0.1, 0.43, -0.04); cocoaTable.add(plate);
-for (const [bx, bz] of [[0.08, -0.06], [0.13, -0.02], [0.09, -0.01]]) {
-  const cookie = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.014, 12), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 }));
-  cookie.position.set(bx, 0.448, bz); cocoaTable.add(cookie);
-}
-
-// ==================== Warm Christmas Lighting ====================
-const hemiLight = new THREE.HemisphereLight(0xfff1dc, 0x2c1b15, 0.65);
-scene.add(hemiLight);
-
-// Soft overhead warm ceiling fill so White-6's face & fur are super clear from every angle!
-const mainWarmLight = new THREE.DirectionalLight(0xfff3de, 1.28);
-mainWarmLight.position.set(2.8, 4.6, 3.6);
-mainWarmLight.castShadow = true;
-mainWarmLight.shadow.mapSize.set(2048, 2048);
-mainWarmLight.shadow.camera.near = 0.5;
-mainWarmLight.shadow.camera.far = 14;
-mainWarmLight.shadow.camera.left = -4.2;
-mainWarmLight.shadow.camera.right = 4.2;
-mainWarmLight.shadow.camera.top = 4.2;
-mainWarmLight.shadow.camera.bottom = -4.2;
-mainWarmLight.shadow.bias = -0.0005;
-scene.add(mainWarmLight);
-
-// Dynamic Flickering Fireplace Glow
-const fireLight = new THREE.PointLight(0xff7b29, 3.2, 6.5, 1.5);
-fireLight.position.set(-0.35, 0.62, -1.65);
-fireLight.castShadow = true;
-fireLight.shadow.mapSize.set(512, 512);
-scene.add(fireLight);
-
-// Christmas Tree Warm Golden Glow
-const treeLight = new THREE.PointLight(0xffcf6b, 2.2, 5.5, 1.6);
-treeLight.position.set(1.65, 1.55, -1.05);
-scene.add(treeLight);
-
-// Side Lamp Warm Glow
-const lampLight = new THREE.PointLight(0xffcb80, 1.6, 4.5, 1.7);
-lampLight.position.set(-2.35, 1.15, -1.55);
-scene.add(lampLight);
-
-// Cool winter moonlight rim coming from the left window
-const moonRim = new THREE.DirectionalLight(0x93c5fd, 0.42);
-moonRim.position.set(-4.5, 2.6, -0.5);
-scene.add(moonRim);
-
-// ==================== Magic Holiday Snow & Warm Sparkle Particles ====================
-const snowCount = 260;
-const snowPos = new Float32Array(snowCount * 3);
-const snowSpd = new Float32Array(snowCount);
-for (let i = 0; i < snowCount; i++) {
-  snowPos[i * 3]     = (Math.random() - 0.5) * 7.2;
-  snowPos[i * 3 + 1] = Math.random() * 3.6;
-  snowPos[i * 3 + 2] = (Math.random() - 0.5) * 5.8;
-  snowSpd[i] = 0.14 + Math.random() * 0.22;
-}
-const snowGeo = new THREE.BufferGeometry();
-snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-const snowDotCanvas = document.createElement('canvas');
-snowDotCanvas.width = 32; snowDotCanvas.height = 32;
-const sctx = snowDotCanvas.getContext('2d');
-const sg = sctx.createRadialGradient(16, 16, 1, 16, 16, 15);
-sg.addColorStop(0, 'rgba(255, 250, 235, 1)');
-sg.addColorStop(0.5, 'rgba(255, 244, 214, 0.55)');
-sg.addColorStop(1, 'rgba(255, 244, 214, 0)');
-sctx.fillStyle = sg; sctx.fillRect(0, 0, 32, 32);
-const snowMat = new THREE.PointsMaterial({
-  size: 0.055,
-  map: new THREE.CanvasTexture(snowDotCanvas),
-  transparent: true,
-  opacity: 0.85,
-  depthWrite: false,
-  blending: THREE.AdditiveBlending,
-});
-const snowPoints = new THREE.Points(snowGeo, snowMat);
-scene.add(snowPoints);
-
 // ==================== Touch-First Finger OrbitControls ====================
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0.15, 0.55, -0.15);
+controls.target.set(0.02, 0.78, -0.45);
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
 controls.rotateSpeed = 0.82;
 controls.zoomSpeed = 1.05;
 controls.panSpeed = 0.85;
 controls.screenSpacePanning = true;
-controls.minDistance = 0.55;
-controls.maxDistance = 8.2;
-controls.maxPolarAngle = Math.PI * 0.485; // Keep camera above the wood floor!
+controls.minDistance = 0.52;
+controls.maxDistance = 8.6;
+controls.maxPolarAngle = Math.PI * 0.485;
 controls.autoRotate = true;
-controls.autoRotateSpeed = 0.65;
+controls.autoRotateSpeed = 0.55;
 controls.touches = {
   ONE: THREE.TOUCH.ROTATE,
   TWO: THREE.TOUCH.DOLLY_PAN,
@@ -1175,7 +1524,7 @@ controls.addEventListener('start', () => {
   $('gestureHint').classList.add('fade');
 });
 
-// Double-tap -> smooth zoom right onto White-6!
+// Double-tap -> smooth zoom onto White-6!
 let lastTap = 0;
 renderer.domElement.addEventListener('pointerup', (e) => {
   if (e.pointerType === 'touch' || e.button === 0) {
@@ -1192,12 +1541,13 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 // ==================== Smooth Camera Fly-To Presets ====================
 let tweenState = null;
 const CAM_PRESETS = {
-  overview:  { pos: new THREE.Vector3(2.55, 1.72, 3.45),  target: new THREE.Vector3(0.05, 0.65, -0.42) },
-  white6:    { pos: new THREE.Vector3(0.55, 0.68, 1.65),  target: new THREE.Vector3(0.12, 0.34, 0.15) },
-  tree:      { pos: new THREE.Vector3(-0.25, 1.35, 1.85), target: new THREE.Vector3(1.85, 1.05, -1.35) },
-  train:     { pos: new THREE.Vector3(0.75, 0.62, 0.55),  target: new THREE.Vector3(1.88, 0.22, -1.35) },
-  fireplace: { pos: new THREE.Vector3(1.15, 1.12, 1.68),  target: new THREE.Vector3(-0.35, 0.78, -1.85) },
-  jukebox:   { pos: new THREE.Vector3(-0.65, 1.05, -0.35),target: new THREE.Vector3(-1.95, 0.82, -2.02) },
+  overview:  { pos: new THREE.Vector3(2.92, 1.92, 4.05),   target: new THREE.Vector3(0.02, 0.78, -0.45) },
+  white6:    { pos: new THREE.Vector3(0.32, 0.68, 2.02),   target: new THREE.Vector3(-0.30, 0.34, 0.52) },
+  fireplace: { pos: new THREE.Vector3(0.72, 1.02, 0.72),   target: new THREE.Vector3(-0.35, 0.76, -2.25) },
+  tree:      { pos: new THREE.Vector3(-0.08, 1.42, 2.05),  target: new THREE.Vector3(2.14, 1.18, -1.48) },
+  train:     { pos: new THREE.Vector3(0.88, 0.58, 0.65),   target: new THREE.Vector3(2.14, 0.20, -1.48) },
+  jukebox:   { pos: new THREE.Vector3(-0.72, 1.05, -0.45), target: new THREE.Vector3(-2.22, 0.78, -2.18) },
+  window:    { pos: new THREE.Vector3(-0.55, 1.72, 0.22),  target: new THREE.Vector3(-3.65, 1.78, -0.10) },
 };
 
 function flyToPreset(key) {
@@ -1205,14 +1555,13 @@ function flyToPreset(key) {
   document.querySelectorAll('.dock button[data-cam]').forEach((b) => b.classList.toggle('active', b.dataset.cam === key));
   tweenState = {
     t0: performance.now(),
-    dur: 750,
+    dur: 760,
     p0: camera.position.clone(),
     p1: p.pos.clone(),
     g0: controls.target.clone(),
     g1: p.target.clone(),
   };
 }
-
 document.querySelectorAll('.dock button[data-cam]').forEach((btn) => {
   btn.addEventListener('click', () => flyToPreset(btn.dataset.cam));
 });
@@ -1225,7 +1574,7 @@ $('btnTour').addEventListener('click', () => {
 let snowEnabled = true;
 $('btnSnow').addEventListener('click', () => {
   snowEnabled = !snowEnabled;
-  snowPoints.visible = snowEnabled;
+  extSnowPoints.visible = snowEnabled;
   $('btnSnow').classList.toggle('active', snowEnabled);
 });
 
@@ -1233,17 +1582,17 @@ let brightDayMood = false;
 $('btnMood').addEventListener('click', () => {
   brightDayMood = !brightDayMood;
   if (brightDayMood) {
-    renderer.toneMappingExposure = 1.48;
-    scene.environmentIntensity = 0.68;
-    hemiLight.intensity = 1.05;
-    mainWarmLight.intensity = 1.65;
+    renderer.toneMappingExposure = 1.44;
+    scene.environmentIntensity = 0.72;
+    hemiLight.intensity = 1.08;
+    mainWarmLight.intensity = 1.68;
     $('btnMood').textContent = '☀️ 明亮客廳';
     $('btnMood').classList.add('active');
   } else {
-    renderer.toneMappingExposure = 1.18;
-    scene.environmentIntensity = 0.36;
-    hemiLight.intensity = 0.65;
-    mainWarmLight.intensity = 1.28;
+    renderer.toneMappingExposure = 1.15;
+    scene.environmentIntensity = 0.42;
+    hemiLight.intensity = 0.68;
+    mainWarmLight.intensity = 1.32;
     $('btnMood').textContent = '🌙 溫馨夜燈';
     $('btnMood').classList.remove('active');
   }
@@ -1252,24 +1601,66 @@ $('btnMood').addEventListener('click', () => {
 $('btnHideUi').addEventListener('click', () => {
   $('topHud').classList.add('ui-hidden');
   $('bottomHud').classList.add('ui-hidden');
+  $('nowPlayingPill').classList.add('ui-hidden');
   $('btnRestoreUi').classList.add('visible');
 });
 $('btnRestoreUi').addEventListener('click', () => {
   $('topHud').classList.remove('ui-hidden');
   $('bottomHud').classList.remove('ui-hidden');
+  $('nowPlayingPill').classList.remove('ui-hidden');
   $('btnRestoreUi').classList.remove('visible');
 });
 
-// ==================== Load White-6 Hero Model onto the Christmas Rug ====================
+// ==================== Parallel High-Detail 3D Asset Loader (White-6 + 6 Sculpted Props) ====================
 const gltfLoader = new GLTFLoader();
 let poses = [];
 let poseIdx = 0;
 let white6Root = null;
 
-function disposeWhite6() {
-  if (!white6Root) return;
-  scene.remove(white6Root);
-  white6Root.traverse((obj) => {
+function enableShadows(obj) {
+  obj.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+}
+
+// Normalize a loaded GLB: center horizontally, sit bottom flush at y = groundY, scale by desired height or maxDim!
+function placeNormalizedGLB(gltfScene, opts) {
+  const wrapper = new THREE.Group();
+  const model = gltfScene;
+  if (opts.innerRotY) model.rotation.y = opts.innerRotY;
+  model.updateMatrixWorld(true);
+
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+
+  let scale = 1;
+  if (opts.targetHeight) scale = opts.targetHeight / (size.y || 1);
+  else if (opts.targetMax) scale = opts.targetMax / (Math.max(size.x, size.y, size.z) || 1);
+  else if (opts.targetWidth) scale = opts.targetWidth / (Math.max(size.x, size.z) || 1);
+
+  model.scale.setScalar(scale);
+  model.position.set(
+    -center.x * scale,
+    -box.min.y * scale,
+    -center.z * scale
+  );
+  enableShadows(model);
+  wrapper.add(model);
+
+  if (opts.pos) wrapper.position.copy(opts.pos);
+  if (opts.rotY) wrapper.rotation.y = opts.rotY;
+  (opts.parent || roomGroup).add(wrapper);
+  return wrapper;
+}
+
+function disposeObj(root) {
+  if (!root) return;
+  if (root.parent) root.parent.remove(root);
+  root.traverse((obj) => {
     if (obj.isMesh) {
       obj.geometry?.dispose();
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -1282,74 +1673,159 @@ function disposeWhite6() {
       });
     }
   });
-  white6Root = null;
 }
 
-async function loadWhite6Pose(entry) {
-  $('loaderTitle').textContent = `邀請「${entry.title}」進客廳...`;
-  $('loaderBar').style.width = '8%';
-  $('loaderMeta').textContent = `載入中 (${entry.size_mb} MB)...`;
-  $('loader').classList.remove('hidden');
-
-  try {
-    const gltf = await new Promise((resolve, reject) => {
-      gltfLoader.load(
-        entry.file,
-        resolve,
-        (xhr) => {
-          if (xhr.lengthComputable && xhr.total > 0) {
-            const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
-            $('loaderBar').style.width = `${pct}%`;
-            $('loaderMeta').textContent = `${(xhr.loaded / 1048576).toFixed(1)} / ${(xhr.total / 1048576).toFixed(1)} MB (${pct}%)`;
-          }
-        },
-        reject
-      );
-    });
-
-    disposeWhite6();
-    white6Root = gltf.scene;
-
-    // Normalize White-6 to lifelike ~1.08m lying length right on top of the Christmas rug!
-    const box = new THREE.Box3().setFromObject(white6Root);
-    const size = box.getSize(new THREE.Vector3());
-    const center = box.getCenter(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z) || 1;
-    const scale = 1.12 / maxDim;
-    white6Root.scale.setScalar(scale);
-
-    // Put dog's bottom flush on the plush rug (y = 0.025) at living room center (x = 0.14, z = 0.18)
-    white6Root.position.set(
-      0.14 - center.x * scale,
-      0.025 - box.min.y * scale,
-      0.18 - center.z * scale
+function loadGlbWithProgress(url, onBytes) {
+  return new Promise((resolve, reject) => {
+    gltfLoader.load(
+      url,
+      (gltf) => resolve(gltf),
+      (xhr) => {
+        if (onBytes && xhr.loaded) onBytes(xhr.loaded, xhr.total || 0);
+      },
+      reject
     );
-    white6Root.rotation.y = entry.yawOffset ?? 0.35;
+  });
+}
 
-    white6Root.traverse((obj) => {
-      if (obj.isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
-      }
-    });
-
-    scene.add(white6Root);
-    $('statusSub').textContent = `${entry.title} · 360° 手指運鏡觀察`;
+async function mountWhite6Pose(entry, showOverlay = true) {
+  if (showOverlay) {
+    $('loaderTitle').textContent = `切換白六姿勢：${entry.title}...`;
+    $('loaderBar').style.width = '12%';
+    $('loaderMeta').textContent = `載入中 (${entry.size_mb} MB)...`;
+    $('loader').classList.remove('hidden');
+  }
+  const gltf = await loadGlbWithProgress(entry.file, (loaded, total) => {
+    if (showOverlay && total > 0) {
+      const pct = Math.min(99, Math.round((loaded / total) * 100));
+      $('loaderBar').style.width = `${pct}%`;
+    }
+  });
+  disposeObj(white6Root);
+  white6Root = placeNormalizedGLB(gltf.scene, {
+    targetMax: 1.12,
+    pos: new THREE.Vector3(-0.30, 0.023, 0.52),
+    rotY: entry.yawOffset ?? 0.35,
+    parent: scene,
+  });
+  $('statusSub').textContent = `${entry.title} · 360° 手指運鏡觀察`;
+  if (showOverlay) {
     $('loaderBar').style.width = '100%';
-    setTimeout(() => $('loader').classList.add('hidden'), 200);
-  } catch (err) {
-    $('loaderTitle').textContent = '載入失敗';
-    $('loaderMeta').textContent = err?.message || String(err);
+    setTimeout(() => $('loader').classList.add('hidden'), 180);
   }
 }
 
 $('btnPose').addEventListener('click', () => {
   if (poses.length < 2) return;
   poseIdx = (poseIdx + 1) % poses.length;
-  loadWhite6Pose(poses[poseIdx]);
+  mountWhite6Pose(poses[poseIdx], true);
 });
 
-// ==================== Animation Loop ====================
+async function loadAllSceneAssets() {
+  const r = await fetch('./models.json?v=' + Date.now());
+  poses = await r.json();
+  if (poses.length < 2) $('btnPose').style.display = 'none';
+
+  const propSpecs = [
+    { key: 'white6', url: poses[0].file, estBytes: 4.8e6 },
+    { key: 'christmas_tree', url: 'models/christmas_tree.glb', estBytes: 4.5e6 },
+    { key: 'fireplace', url: 'models/fireplace.glb', estBytes: 3.6e6 },
+    { key: 'jukebox', url: 'models/jukebox.glb', estBytes: 2.6e6 },
+    { key: 'train_loco', url: 'models/train_loco.glb', estBytes: 3.1e6 },
+    { key: 'train_car', url: 'models/train_car.glb', estBytes: 2.4e6 },
+    { key: 'sofa', url: 'models/sofa.glb', estBytes: 2.0e6 },
+  ];
+
+  const loadedBytes = Object.fromEntries(propSpecs.map((s) => [s.key, 0]));
+  const totalBytes = Object.fromEntries(propSpecs.map((s) => [s.key, s.estBytes]));
+
+  const updateTotalProgress = () => {
+    let l = 0, t = 0;
+    for (const s of propSpecs) { l += loadedBytes[s.key]; t += totalBytes[s.key]; }
+    const pct = Math.min(99, Math.round((l / Math.max(t, 1)) * 100));
+    $('loaderBar').style.width = `${pct}%`;
+    $('loaderMeta').textContent = `載入寫實 3D 客廳資產 ${(l / 1048576).toFixed(1)} / ${(t / 1048576).toFixed(1)} MB (${pct}%)`;
+  };
+
+  try {
+    const results = await Promise.all(
+      propSpecs.map((spec) =>
+        loadGlbWithProgress(spec.url, (ld, tot) => {
+          loadedBytes[spec.key] = ld;
+          if (tot > 0) totalBytes[spec.key] = tot;
+          updateTotalProgress();
+        }).then((gltf) => {
+          loadedBytes[spec.key] = totalBytes[spec.key];
+          updateTotalProgress();
+          return [spec.key, gltf];
+        })
+      )
+    );
+    const map = Object.fromEntries(results);
+
+    // 1. White-6 on the woven Persian rug
+    white6Root = placeNormalizedGLB(map.white6.scene, {
+      targetMax: 1.12,
+      pos: new THREE.Vector3(-0.30, 0.023, 0.52),
+      rotY: poses[0].yawOffset ?? 0.35,
+      parent: scene,
+    });
+
+    // 2. Sculpted Decorated Christmas Tree + Wrapped Gifts (Back-Right)
+    placeNormalizedGLB(map.christmas_tree.scene, {
+      targetHeight: 2.52,
+      pos: new THREE.Vector3(2.14, 0.0, -1.48),
+      rotY: -0.35,
+    });
+
+    // 3. Sculpted Carved Wood & Brick Christmas Fireplace (Back-Center, flush against back wall!)
+    placeNormalizedGLB(map.fireplace.scene, {
+      targetHeight: 2.15,
+      innerRotY: -0.36,
+      pos: new THREE.Vector3(-0.35, 0.0, -2.42),
+    });
+
+    // 4. Sculpted Vintage 1950s Wurlitzer Jukebox (Back-Left, angled toward center!)
+    placeNormalizedGLB(map.jukebox.scene, {
+      targetHeight: 1.50,
+      innerRotY: 0.42,
+      pos: new THREE.Vector3(-2.22, 0.0, -2.14),
+      rotY: 0.46,
+    });
+
+    // 5. Sculpted Cozy European Linen Sofa (Left Window Wall, facing White-6 & Tree!)
+    placeNormalizedGLB(map.sofa.scene, {
+      targetWidth: 2.24,
+      innerRotY: -0.44,
+      pos: new THREE.Vector3(-2.52, 0.0, 0.46),
+      rotY: Math.PI / 2,
+    });
+
+    // 6. Sculpted Vintage Steam Locomotive & Gift Carriage on the curved track!
+    placeNormalizedGLB(map.train_loco.scene, {
+      targetMax: 0.44,
+      innerRotY: 0.76,
+      pos: new THREE.Vector3(0, 0, 0),
+      parent: locoHolder,
+    });
+    placeNormalizedGLB(map.train_car.scene, {
+      targetMax: 0.37,
+      innerRotY: 0.76,
+      pos: new THREE.Vector3(0, 0, 0),
+      parent: carHolder,
+    });
+
+    $('statusSub').textContent = `${poses[0].title} · 360° 手指運鏡觀察`;
+    $('loaderBar').style.width = '100%';
+    setTimeout(() => $('loader').classList.add('hidden'), 220);
+  } catch (err) {
+    $('loaderTitle').textContent = '場景載入發生錯誤';
+    $('loaderMeta').textContent = err?.message || String(err);
+    console.error(err);
+  }
+}
+
+// ==================== Main Animation Loop ====================
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -1362,7 +1838,7 @@ const clock = new THREE.Clock();
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
 
-  // Smooth camera tween
+  // Smooth camera fly-to tween
   if (tweenState) {
     const p = Math.min(1, (now - tweenState.t0) / tweenState.dur);
     const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
@@ -1371,47 +1847,63 @@ const clock = new THREE.Clock();
     if (p >= 1) tweenState = null;
   }
 
-  // Flickering fireplace glow & flames
-  fireLight.intensity = 3.0 + Math.sin(t * 7.5) * 0.35 + Math.sin(t * 13.2) * 0.22;
-  for (const f of flames) {
-    const ph = f.userData.phase;
-    f.scale.y = 0.85 + Math.sin(t * 9.0 + ph) * 0.22;
-    f.position.y = f.userData.baseY + Math.sin(t * 6.5 + ph) * 0.012;
-  }
+  // Realistic turbulent GLSL fire + glowing ember bed + rising firebox sparks + organic flickering light!
+  for (const u of fireUniformsList) u.uTime.value = t;
+  emberUniforms.uTime.value = t;
+  const flicker = Math.sin(t * 7.8) * 0.34 + Math.sin(t * 14.3) * 0.22 + Math.sin(t * 23.1) * 0.10;
+  fireLight.intensity = 3.65 + flicker;
+  fireBounce.intensity = 1.12 + flicker * 0.28;
 
-  // Twinkling Christmas tree & mantel fairy lights + star pulse
-  starTop.rotation.y = t * 0.55;
-  starTop.material.emissiveIntensity = 1.45 + Math.sin(t * 2.8) * 0.35;
-  for (const b of twinklingBulbs) {
-    const k = 0.65 + 0.45 * Math.sin(t * 3.2 + b.userData.phase);
-    b.material.color.copy(b.userData.baseColor).multiplyScalar(k);
-  }
-
-  // Animated Christmas Train & Retro Jukebox Vinyl + Neon Beat
-  updateTrain(dt);
-  if (musicPlaying) {
-    vinylGroup.rotation.z -= dt * 2.2;
-    const pulse = 1.45 + Math.sin(t * 9.2) * 0.55;
-    jbNeonGold.emissiveIntensity = pulse;
-    jbNeonRed.emissiveIntensity = 1.35 + Math.cos(t * 9.2) * 0.5;
-    jbLight.intensity = 1.6 + Math.sin(t * 9.2) * 0.35;
-  } else {
-    vinylGroup.rotation.z -= dt * 0.35;
-    jbNeonGold.emissiveIntensity = 1.45 + Math.sin(t * 2.0) * 0.15;
-  }
-
-  // Softly drifting snow / festive sparkles
-  if (snowEnabled) {
-    const arr = snowGeo.attributes.position.array;
-    for (let i = 0; i < snowCount; i++) {
-      arr[i * 3 + 1] -= snowSpd[i] * dt;
-      arr[i * 3] += Math.sin(t * 0.9 + i) * 0.04 * dt;
-      if (arr[i * 3 + 1] < 0.05) {
-        arr[i * 3 + 1] = 3.55;
-        arr[i * 3] = (Math.random() - 0.5) * 7.2;
-      }
+  const sArr = sparkGeo.attributes.position.array;
+  for (let i = 0; i < sparkCount; i++) {
+    sparkAge[i] += dt * (0.45 + (i % 5) * 0.08);
+    if (sparkAge[i] >= 1.0) {
+      sparkAge[i] = 0;
+      sArr[i * 3] = (Math.random() - 0.5) * 0.32;
+      sArr[i * 3 + 1] = 0.02;
+      sArr[i * 3 + 2] = (Math.random() - 0.5) * 0.14;
+    } else {
+      sArr[i * 3] += Math.sin(t * 4.0 + i * 2.1) * 0.04 * dt;
+      sArr[i * 3 + 1] += dt * 0.42;
     }
-    snowGeo.attributes.position.needsUpdate = true;
+  }
+  sparkGeo.attributes.position.needsUpdate = true;
+
+  // Soft twinkling tree fairy lights & star glow
+  starHalo.material.opacity = 0.62 + Math.sin(t * 2.6) * 0.18;
+  for (const sp of treeTwinkleSprites) {
+    const k = 0.52 + 0.48 * Math.sin(t * 2.9 + sp.userData.phase);
+    sp.material.opacity = 0.35 + k * 0.62;
+    const sc = sp.userData.baseSc * (0.82 + k * 0.32);
+    sp.scale.set(sc, sc, 1);
+  }
+
+  // Jukebox warm glow pulse (synced subtly to music when playing!)
+  if (musicPlaying) {
+    const bpm = PLAYLIST[songIdx].bpm;
+    const beatPhase = (t * bpm / 60) * Math.PI * 2;
+    jbLight.intensity = 1.95 + Math.sin(beatPhase) * 0.55;
+  } else {
+    jbLight.intensity = 1.55 + Math.sin(t * 1.8) * 0.18;
+  }
+
+  // Smoothly orbiting Christmas steam train + wispy steam
+  updateTrain(dt);
+
+  // Strictly EXTERIOR winter snow behind the window glass!
+  if (snowEnabled) {
+    const arr = extSnowGeo.attributes.position.array;
+    for (let i = 0; i < extSnowCount; i++) {
+      arr[i * 3 + 1] -= extSnowSpd[i] * dt;
+      arr[i * 3] += Math.sin(t * 1.1 + extSnowPh[i]) * 0.08 * dt;
+      if (arr[i * 3 + 1] < -extH / 2 + 0.05) {
+        arr[i * 3 + 1] = extH / 2 - 0.05;
+        arr[i * 3] = (Math.random() - 0.5) * (extW - 0.12);
+      }
+      if (arr[i * 3] < -extW / 2 + 0.05) arr[i * 3] = extW / 2 - 0.06;
+      if (arr[i * 3] > extW / 2 - 0.05) arr[i * 3] = -extW / 2 + 0.06;
+    }
+    extSnowGeo.attributes.position.needsUpdate = true;
   }
 
   controls.update();
@@ -1419,15 +1911,7 @@ const clock = new THREE.Clock();
 })(performance.now());
 
 setTimeout(() => $('gestureHint').classList.add('fade'), 6000);
-
-// ==================== Init ====================
-async function init() {
-  const r = await fetch('./models.json?v=' + Date.now());
-  poses = await r.json();
-  if (poses.length < 2) $('btnPose').style.display = 'none';
-  if (poses[0]) await loadWhite6Pose(poses[0]);
-}
-init();
+loadAllSceneAssets();
 </script>
 </body>
 </html>
