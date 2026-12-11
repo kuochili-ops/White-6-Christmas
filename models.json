@@ -1,0 +1,56 @@
+[
+  {
+    "id": "white_dog",
+    "title": "白狗（側趴高精細）",
+    "file": "models/white_dog.glb",
+    "thumb": "thumbs/white_dog.jpg",
+    "size_mb": 22.05,
+    "verts": 394925,
+    "tris": 699690
+  },
+  {
+    "id": "model_s512",
+    "title": "微笑白狗（側趴）",
+    "file": "models/model_s512.glb",
+    "thumb": "thumbs/model_s512.jpg",
+    "size_mb": 22.83,
+    "verts": 397291,
+    "tris": 699570
+  },
+  {
+    "id": "model_img4037",
+    "title": "棕色捲毛狗狗",
+    "file": "models/model_img4037.glb",
+    "thumb": "thumbs/model_img4037.jpg",
+    "size_mb": 24.88,
+    "verts": 401760,
+    "tris": 699686
+  },
+  {
+    "id": "model_dscf2875",
+    "title": "白狗正臉像",
+    "file": "models/model_dscf2875.glb",
+    "thumb": "thumbs/model_dscf2875.jpg",
+    "size_mb": 23.55,
+    "verts": 409638,
+    "tris": 699220
+  },
+  {
+    "id": "girl",
+    "title": "微笑女孩",
+    "file": "models/girl.glb",
+    "thumb": "thumbs/girl.jpg",
+    "size_mb": 22.9,
+    "verts": 405760,
+    "tris": 699438
+  },
+  {
+    "id": "kids",
+    "title": "雙人微笑合照",
+    "file": "models/kids.glb",
+    "thumb": "thumbs/kids.jpg",
+    "size_mb": 25.09,
+    "verts": 401532,
+    "tris": 699672
+  }
+]

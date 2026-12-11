@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0d111a" />
+<title>3D 模型互動展間 — 手指運鏡 360° 觀察</title>
+<style>
+  :root {
+    --glass: rgba(13, 18, 28, 0.72);
+    --glass-strong: rgba(13, 18, 28, 0.88);
+    --border: rgba(255, 255, 255, 0.13);
+    --text: #eef3fb;
+    --muted: #93a3be;
+    --accent: #38bdf8;
+    --accent-2: #22c55e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%; height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #0d111a;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Full-screen touch viewport */
+  #viewport {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    background: radial-gradient(circle at 50% 42%, #243045 0%, #0d111a 76%);
+    transition: background 0.35s ease;
+  }
+  #viewport.theme-light {
+    background: radial-gradient(circle at 50% 40%, #ffffff 0%, #dce3ee 80%);
+  }
+  #viewport.theme-black {
+    background: #000000;
+  }
+  #viewport canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    touch-action: none;
+  }
+
+  /* Top bar */
+  .top-hud {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: 12px; right: 12px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  .top-hud.ui-hidden { opacity: 0; transform: translateY(-16px); pointer-events: none !important; }
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title-pill {
+    pointer-events: auto;
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 14px;
+    display: flex; align-items: center; gap: 10px;
+    min-width: 0;
+  }
+  .title-pill h1 {
+    margin: 0; font-size: 15px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .title-pill small { display: block; font-size: 11px; color: var(--muted); }
+  .icon-btn {
+    pointer-events: auto;
+    border: 1px solid var(--border);
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.95); }
+  .icon-btn.active {
+    background: rgba(56, 189, 248, 0.25);
+    border-color: var(--accent);
+    color: #bae6fd;
+  }
+
+  /* Horizontal swipeable model picker */
+  .gallery-strip {
+    pointer-events: auto;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .gallery-strip::-webkit-scrollbar { display: none; }
+  .model-chip {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 10px 5px 5px;
+    border-radius: 12px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .model-chip.active {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.22);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+  }
+  .model-chip img {
+    width: 38px; height: 38px; border-radius: 8px; object-fit: cover; background: #141a26;
+  }
+  .model-chip .chip-name { font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .model-chip .chip-sub { font-size: 10px; color: var(--muted); }
+
+  /* Bottom thumb camera controls */
+  .bottom-hud {
+    position: fixed;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 12px; right: 12px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  .bottom-hud.ui-hidden { opacity: 0; transform: translateY(20px); pointer-events: none !important; }
+  .dock {
+    pointer-events: auto;
+    background: var(--glass-strong);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dock::-webkit-scrollbar { display: none; }
+  .dock button {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    padding: 8px 11px;
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .dock button:hover { background: rgba(255, 255, 255, 0.08); }
+  .dock button:active { transform: scale(0.95); }
+  .dock button.active { background: var(--accent); color: #051320; }
+  .dock .sep { width: 1px; height: 20px; background: var(--border); margin: 0 3px; flex-shrink: 0; }
+
+  /* Floating show-UI button when cinema mode active */
+  #btnRestoreUi {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: 12px;
+    z-index: 25;
+    display: none;
+  }
+  #btnRestoreUi.visible { display: inline-flex; }
+
+  /* Touch gesture onboarding hint */
+  .gesture-hint {
+    pointer-events: none;
+    background: rgba(11, 15, 24, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 11px;
+    color: #cbd5e1;
+    backdrop-filter: blur(8px);
+    transition: opacity 0.6s ease;
+  }
+  .gesture-hint.fade { opacity: 0; }
+
+  /* Loading overlay */
+  #loader {
+    position: fixed; inset: 0; z-index: 30;
+    display: grid; place-items: center;
+    background: rgba(10, 14, 22, 0.72);
+    backdrop-filter: blur(8px);
+    transition: opacity 0.25s;
+  }
+  #loader.hidden { opacity: 0; pointer-events: none; }
+  .loader-card {
+    width: min(300px, 84vw);
+    background: var(--glass-strong);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+  }
+  .bar { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; margin: 12px 0 8px; }
+  .bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #6366f1, #22c55e); transition: width 0.15s; }
+  .loader-meta { font-size: 12px; color: var(--muted); }
+
+  /* Brightness popover */
+  .light-pop {
+    pointer-events: auto;
+    background: var(--glass-strong);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px;
+  }
+  .light-pop.hidden { display: none; }
+  .light-pop input[type="range"] { width: 140px; accent-color: var(--accent); }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="viewport"></div>
+
+<div class="top-hud" id="topHud">
+  <div class="top-row">
+    <div class="title-pill">
+      <div style="min-width:0;">
+        <h1 id="modelTitle">3D 互動展間</h1>
+        <small id="modelMeta">載入模型清單中...</small>
+      </div>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button class="icon-btn" id="btnTheme" title="切換背景色">🎨 背景</button>
+      <button class="icon-btn" id="btnHideUi" title="沉浸全螢幕">👁 隱藏介面</button>
+    </div>
+  </div>
+  <div class="gallery-strip" id="galleryStrip"></div>
+</div>
+
+<button class="icon-btn" id="btnRestoreUi">👁 顯示控制列</button>
+
+<div class="bottom-hud" id="bottomHud">
+  <div class="gesture-hint" id="gestureHint">👆 單指旋轉 · 🤏 雙指縮放 · ✌️ 雙指平移 · 雙擊畫面回正</div>
+
+  <div class="light-pop hidden" id="lightPop">
+    <span>☀️ 亮度</span>
+    <input type="range" id="expSlider" min="0.5" max="2.4" step="0.05" value="1.25" />
+    <span id="expVal">1.25</span>
+    <button class="icon-btn" id="btnSpinLight" style="padding:4px 8px; font-size:11px;">🔄 轉光</button>
+  </div>
+
+  <div class="dock">
+    <button data-cam="front">正面</button>
+    <button data-cam="left">左側</button>
+    <button data-cam="right">右側</button>
+    <button data-cam="back">背面</button>
+    <button data-cam="top">俯視</button>
+    <span class="sep"></span>
+    <button id="btnAuto" class="active">🎬 運鏡</button>
+    <button id="btnLight">☀️</button>
+    <button id="btnClay">🗿 白模</button>
+    <button id="btnReset">🎯 重設</button>
+  </div>
+</div>
+
+<div id="loader">
+  <div class="loader-card">
+    <div style="font-size:15px; font-weight:700;" id="loaderTitle">載入 3D 模型中...</div>
+    <div class="bar"><div id="loaderBar"></div></div>
+    <div class="loader-meta" id="loaderMeta">準備中...</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = (id) => document.getElementById(id);
+const viewport = $('viewport');
+
+// ==================== Three.js Scene & Touch-Optimized OrbitControls ====================
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.02, 100);
+camera.position.set(0, 0.25, 2.25);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+viewport.appendChild(renderer.domElement);
+
+// Studio PMREM lighting so skin, fur, paint & normal maps look crisp on mobile
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.72;
+
+const ambLight = new THREE.AmbientLight(0xffffff, 0.5);
+scene.add(ambLight);
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+keyLight.position.set(2.4, 3.6, 3.8);
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0xa5c8ff, 0.55);
+fillLight.position.set(-3.2, 2.2, -3.0);
+scene.add(fillLight);
+
+// Subtle circular turntable ground ring
+const ringGeo = new THREE.RingGeometry(0.72, 0.745, 72);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.DoubleSide });
+const baseRing = new THREE.Mesh(ringGeo, ringMat);
+baseRing.rotation.x = -Math.PI / 2;
+baseRing.position.y = -0.66;
+scene.add(baseRing);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.rotateSpeed = 0.85;
+controls.zoomSpeed = 1.05;
+controls.panSpeed = 0.85;
+controls.screenSpacePanning = true;
+controls.minDistance = 0.42;
+controls.maxDistance = 5.5;
+controls.maxPolarAngle = Math.PI * 0.96;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.4;
+// Explicit touch gesture mapping: 1-finger = rotate, 2-finger = pinch-zoom + pan!
+controls.touches = {
+  ONE: THREE.TOUCH.ROTATE,
+  TWO: THREE.TOUCH.DOLLY_PAN,
+};
+
+// Pause auto-rotate automatically the moment the user touches or drags!
+controls.addEventListener('start', () => {
+  cancelCameraTween();
+  if (controls.autoRotate) {
+    controls.autoRotate = false;
+    $('btnAuto').classList.remove('active');
+  }
+  $('gestureHint').classList.add('fade');
+});
+
+// Double-tap / double-click to smoothly reset camera framing
+let lastTapTime = 0;
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (e.pointerType === 'touch' || e.button === 0) {
+    const now = performance.now();
+    if (now - lastTapTime < 280) {
+      flyToPreset('front');
+      lastTapTime = 0;
+    } else {
+      lastTapTime = now;
+    }
+  }
+});
+
+// ==================== Smooth Camera Fly-To Tween ====================
+let tweenState = null;
+function cancelCameraTween() { tweenState = null; }
+
+function flyTo(pos, target = new THREE.Vector3(0, 0, 0), durationMs = 650) {
+  tweenState = {
+    t0: performance.now(),
+    dur: durationMs,
+    p0: camera.position.clone(),
+    p1: pos.clone(),
+    g0: controls.target.clone(),
+    g1: target.clone(),
+  };
+}
+
+function flyToPreset(name) {
+  const d = 2.15;
+  const presets = {
+    front: new THREE.Vector3(0, 0.18, d),
+    left:  new THREE.Vector3(-d, 0.18, 0.01),
+    right: new THREE.Vector3(d, 0.18, 0.01),
+    back:  new THREE.Vector3(0, 0.18, -d),
+    top:   new THREE.Vector3(0, d * 1.05, 0.35),
+  };
+  const p = presets[name] || presets.front;
+  flyTo(p, new THREE.Vector3(0, 0, 0), 650);
+}
+
+// ==================== Model Loading ====================
+const loader = new GLTFLoader();
+let currentRoot = null;
+let clayMode = false;
+let spinLight = false;
+let lightAngle = 0.8;
+const origMats = new Map();
+let modelsList = [];
+let activeId = null;
+
+function disposeCurrent() {
+  if (!currentRoot) return;
+  scene.remove(currentRoot);
+  currentRoot.traverse((obj) => {
+    if (obj.isMesh) {
+      obj.geometry?.dispose();
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        for (const v of Object.values(m)) {
+          if (v && v.isTexture) v.dispose();
+        }
+        m.dispose();
+      });
+    }
+  });
+  currentRoot = null;
+  origMats.clear();
+}
+
+async function loadModel(entry) {
+  activeId = entry.id;
+  document.querySelectorAll('.model-chip').forEach((c) => c.classList.toggle('active', c.dataset.id === entry.id));
+
+  $('loaderTitle').textContent = `載入「${entry.title}」`;
+  $('loaderBar').style.width = '5%';
+  $('loaderMeta').textContent = `連線中 (${entry.size_mb} MB)...`;
+  $('loader').classList.remove('hidden');
+
+  try {
+    const gltf = await new Promise((resolve, reject) => {
+      loader.load(
+        entry.file,
+        resolve,
+        (xhr) => {
+          if (xhr.lengthComputable && xhr.total > 0) {
+            const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+            $('loaderBar').style.width = `${pct}%`;
+            $('loaderMeta').textContent = `${(xhr.loaded / 1048576).toFixed(1)} / ${(xhr.total / 1048576).toFixed(1)} MB (${pct}%)`;
+          } else {
+            $('loaderMeta').textContent = `已下載 ${(xhr.loaded / 1048576).toFixed(1)} MB...`;
+          }
+        },
+        reject
+      );
+    });
+
+    disposeCurrent();
+    clayMode = false;
+    $('btnClay').classList.remove('active');
+
+    currentRoot = gltf.scene;
+    const box = new THREE.Box3().setFromObject(currentRoot);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const scale = 1.42 / maxDim;
+    currentRoot.scale.setScalar(scale);
+    currentRoot.position.sub(center.multiplyScalar(scale));
+
+    // Align subtle floor ring right under model bottom
+    const boxAfter = new THREE.Box3().setFromObject(currentRoot);
+    baseRing.position.y = boxAfter.min.y - 0.02;
+
+    currentRoot.traverse((obj) => {
+      if (obj.isMesh) {
+        origMats.set(obj, obj.material);
+      }
+    });
+    scene.add(currentRoot);
+
+    $('modelTitle').textContent = entry.title;
+    $('modelMeta').textContent = `${(entry.tris || 0).toLocaleString()} 面｜${entry.size_mb} MB｜可手指 360° 運鏡`;
+
+    // Update URL query cleanly without reload
+    const url = new URL(window.location.href);
+    url.searchParams.set('model', entry.id);
+    window.history.replaceState({}, '', url);
+
+    flyToPreset('front');
+    controls.autoRotate = true;
+    $('btnAuto').classList.add('active');
+    $('loaderBar').style.width = '100%';
+    setTimeout(() => $('loader').classList.add('hidden'), 180);
+  } catch (err) {
+    $('loaderTitle').textContent = '載入失敗';
+    $('loaderMeta').textContent = err?.message || String(err);
+  }
+}
+
+// ==================== Controls Wiring ====================
+document.querySelectorAll('.dock button[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => flyToPreset(btn.dataset.cam));
+});
+
+$('btnAuto').addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  $('btnAuto').classList.toggle('active', controls.autoRotate);
+});
+
+$('btnReset').addEventListener('click', () => {
+  flyToPreset('front');
+  controls.autoRotate = true;
+  $('btnAuto').classList.add('active');
+});
+
+$('btnClay').addEventListener('click', () => {
+  if (!currentRoot) return;
+  clayMode = !clayMode;
+  $('btnClay').classList.toggle('active', clayMode);
+  const clayMat = new THREE.MeshStandardMaterial({ color: 0xd0d7e2, roughness: 0.62, metalness: 0.05 });
+  currentRoot.traverse((obj) => {
+    if (obj.isMesh) {
+      obj.material = clayMode ? clayMat : (origMats.get(obj) || obj.material);
+    }
+  });
+});
+
+$('btnLight').addEventListener('click', () => {
+  $('lightPop').classList.toggle('hidden');
+  $('btnLight').classList.toggle('active', !$('lightPop').classList.contains('hidden'));
+});
+$('expSlider').addEventListener('input', (e) => {
+  const v = Number(e.target.value);
+  renderer.toneMappingExposure = v;
+  $('expVal').textContent = v.toFixed(2);
+});
+$('btnSpinLight').addEventListener('click', () => {
+  spinLight = !spinLight;
+  $('btnSpinLight').classList.toggle('active', spinLight);
+});
+
+const themes = ['', 'theme-light', 'theme-black'];
+let themeIdx = 0;
+$('btnTheme').addEventListener('click', () => {
+  viewport.classList.remove('theme-light', 'theme-black');
+  themeIdx = (themeIdx + 1) % themes.length;
+  if (themes[themeIdx]) viewport.classList.add(themes[themeIdx]);
+});
+
+$('btnHideUi').addEventListener('click', () => {
+  $('topHud').classList.add('ui-hidden');
+  $('bottomHud').classList.add('ui-hidden');
+  $('btnRestoreUi').classList.add('visible');
+});
+$('btnRestoreUi').addEventListener('click', () => {
+  $('topHud').classList.remove('ui-hidden');
+  $('bottomHud').classList.remove('ui-hidden');
+  $('btnRestoreUi').classList.remove('visible');
+});
+
+// ==================== Render Loop & Resize ====================
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+(function animate(now) {
+  requestAnimationFrame(animate);
+  if (tweenState) {
+    const t = Math.min(1, (now - tweenState.t0) / tweenState.dur);
+    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    camera.position.lerpVectors(tweenState.p0, tweenState.p1, e);
+    controls.target.lerpVectors(tweenState.g0, tweenState.g1, e);
+    if (t >= 1) tweenState = null;
+  }
+  if (spinLight) {
+    lightAngle += 0.018;
+    keyLight.position.set(Math.cos(lightAngle) * 3.8, 3.2, Math.sin(lightAngle) * 3.8);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+})(performance.now());
+
+// Auto-fade gesture hint after 5 seconds
+setTimeout(() => $('gestureHint').classList.add('fade'), 5500);
+
+// ==================== Bootstrap Gallery ====================
+async function init() {
+  try {
+    const r = await fetch('./models.json?v=' + Date.now());
+    modelsList = await r.json();
+    const strip = $('galleryStrip');
+    strip.innerHTML = '';
+    for (const m of modelsList) {
+      const chip = document.createElement('button');
+      chip.className = 'model-chip';
+      chip.dataset.id = m.id;
+      chip.innerHTML = `<img src="${m.thumb}" alt="${m.title}" /><div><div class="chip-name">${m.title}</div><div class="chip-sub">${m.size_mb} MB</div></div>`;
+      chip.addEventListener('click', () => loadModel(m));
+      strip.appendChild(chip);
+    }
+    const wantId = new URLSearchParams(window.location.search).get('model');
+    const initial = modelsList.find((m) => m.id === wantId) || modelsList[0];
+    if (initial) await loadModel(initial);
+  } catch (e) {
+    $('loaderTitle').textContent = '讀取模型清單失敗';
+    $('loaderMeta').textContent = e.message;
+  }
+}
+init();
+</script>
+</body>
+</html>
